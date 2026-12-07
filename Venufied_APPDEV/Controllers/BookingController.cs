@@ -1,0 +1,258 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
+using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Models;
+using Venufied_APPDEV.Services;
+
+namespace Venufied_APPDEV.Controllers
+{
+    public class BookingsController : Controller
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly IBookingService _bookingService;
+        private readonly IWebHostEnvironment _env;
+
+        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env)
+        {
+            _context = context;
+            _bookingService = bookingService;
+            _env = env;
+        }
+
+        // READ (All Bookings): GET /Bookings
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var bookings = await _context.Bookings
+                .Include(b => b.Venue)
+                .Include(b => b.UserAccount)
+                .OrderByDescending(b => b.CreatedAtUtc)
+                .ToListAsync();
+
+            return View(bookings);
+        }
+
+        // READ (Single Booking): GET /Bookings/Details/5
+        [HttpGet]
+        public async Task<IActionResult> Details(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var booking = await _context.Bookings
+                .Include(b => b.Venue)
+                .Include(b => b.UserAccount)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            return View(booking);
+        }
+
+        // CREATE (Show Form): GET /Bookings/Create
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            await LoadRentableVenuesDropdownAsync();
+            return View();
+        }
+
+        // Helper: Loads ONLY rentable venues into ViewBag for the dropdown
+        private async Task LoadRentableVenuesDropdownAsync(int? selectedVenueId = null)
+        {
+            var rentableVenues = await _context.Venues
+                .Where(v => v.IsRentable)
+                .OrderBy(v => v.Name)
+                .ToListAsync();
+
+            ViewBag.VenueId = new SelectList(rentableVenues, "Id", "Name", selectedVenueId);
+        }
+
+        // CREATE (Save Booking + PDF Upload): POST /Bookings/Create
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Booking booking, IFormFile? endorsementPdf)
+        {
+            // 1. Validate PDF attachment (If there's any uploaded file)
+            if (endorsementPdf == null || endorsementPdf.Length == 0)
+            {
+                ModelState.AddModelError("EndorsementPdfPath", "Please upload your signed endorsement & undertaking PDF.");
+            }
+            else if (!Path.GetExtension(endorsementPdf.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+            {
+                ModelState.AddModelError("EndorsementPdfPath", "Only PDF (.pdf) files are allowed.");
+            }
+
+            // 2. Verify chosen venue exists and is rentable
+            var venue = await _context.Venues.FirstOrDefaultAsync(v => v.Id == booking.VenueId && v.IsRentable);
+            if (venue == null)
+            {
+                ModelState.AddModelError("VenueId", "Please select a valid, rentable PUP venue.");
+            }
+
+            // 3. Calculate estimated venue fee & check PUP 7-hour / night rules
+            if (venue != null)
+            {
+                var feeResult = _bookingService.CalculateEstimatedVenueFee(venue, booking.StartDateTime, booking.EndDateTime);
+                if (!feeResult.IsValid)
+                {
+                    ModelState.AddModelError("EndDateTime", feeResult.ErrorMessage!);
+                }
+                else
+                {
+                    booking.EstimatedVenueRentalFee = feeResult.EstimatedFee;
+                    booking.FinalTotalFee = feeResult.EstimatedFee;
+                }
+            }
+
+            // 4. Stop and show errors if anything failed above
+            if (!ModelState.IsValid)
+            {
+                await LoadRentableVenuesDropdownAsync(booking.VenueId);
+                return View(booking);
+            }
+
+            // 5. Save the PDF to wwwroot/uploads/endorsements with a unique filename
+            string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "endorsements");
+            Directory.CreateDirectory(uploadsFolder);
+
+            string uniqueFileName = $"{Guid.NewGuid()}.pdf";
+            string physicalPath = Path.Combine(uploadsFolder, uniqueFileName);
+
+            using (var stream = new FileStream(physicalPath, FileMode.Create))
+            {
+                await endorsementPdf!.CopyToAsync(stream);
+            }
+
+            booking.EndorsementPdfPath = $"/uploads/endorsements/{uniqueFileName}";
+
+            // 6. Evaluate schedule, holiday, and capacity warnings
+            var warningResult = await _bookingService.EvaluateBookingWarningsAsync(
+                venue!, booking.StartDateTime, booking.EndDateTime, booking.ExpectedAttendees);
+
+            booking.HasScheduleConflictWarning = warningResult.HasScheduleConflict;
+            booking.HasCapacityWarning = warningResult.HasCapacityWarning;
+
+            if (warningResult.WarningMessages.Any())
+            {
+                TempData["WarningMessage"] = string.Join(" ", warningResult.WarningMessages);
+            }
+
+            // 7. Set initial status & timestamps, then save to SQL Server
+            booking.Status = BookingStatus.Pending;
+            booking.CreatedAtUtc = DateTime.UtcNow;
+
+            _context.Bookings.Add(booking);
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        // SELF-CANCEL (Requester): POST /Bookings/Cancel/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (booking.Status == BookingStatus.Cancelled || booking.Status == BookingStatus.Rejected)
+            {
+                TempData["ErrorMessage"] = "This booking is already cancelled or rejected.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Requester can only self-cancel at least 48 hours before StartDateTime
+            TimeSpan timeUntilStart = booking.StartDateTime - DateTime.Now;
+            if (timeUntilStart.TotalHours < 48)
+            {
+                TempData["ErrorMessage"] = "Self-cancellation is only allowed at least 48 hours before the scheduled start time. Please contact FAMO directly.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            booking.Status = BookingStatus.Cancelled;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Booking cancelled successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // FAMO APPROVE: POST /Bookings/Approve/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Approve(
+            int id,
+            decimal? assessedEnergyFee,
+            bool waiveVenueRental = false,
+            bool waiveEnergyFee = false,
+            string? famoRemarks = null)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (booking.Status == BookingStatus.Cancelled)
+            {
+                TempData["ErrorMessage"] = "Cannot approve a booking that was already cancelled.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            booking.IsVenueRentalWaived = waiveVenueRental;
+            booking.IsEnergyFeeWaived = waiveEnergyFee;
+            booking.AssessedEnergyFee = assessedEnergyFee ?? 0m;
+
+            decimal effectiveVenueFee = booking.IsVenueRentalWaived ? 0m : booking.EstimatedVenueRentalFee;
+            decimal effectiveEnergyFee = booking.IsEnergyFeeWaived ? 0m : (booking.AssessedEnergyFee ?? 0m);
+
+            booking.FinalTotalFee = effectiveVenueFee + effectiveEnergyFee;
+            booking.FamoRemarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
+            booking.Status = BookingStatus.Approved;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // FAMO REJECT: POST /Bookings/Reject/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Reject(int id, string? famoRemarks)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (string.IsNullOrWhiteSpace(famoRemarks))
+            {
+                TempData["ErrorMessage"] = "Please enter FAMO remarks explaining why this booking is being rejected.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            booking.Status = BookingStatus.Rejected;
+            booking.FamoRemarks = famoRemarks.Trim();
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected.";
+            return RedirectToAction(nameof(Index));
+        }
+    }
+}
