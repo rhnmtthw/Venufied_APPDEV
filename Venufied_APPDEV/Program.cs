@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,8 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
 
