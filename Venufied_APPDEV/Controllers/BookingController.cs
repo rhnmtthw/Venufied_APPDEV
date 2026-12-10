@@ -23,13 +23,27 @@ namespace Venufied_APPDEV.Controllers
             _env = env;
         }
 
-        // READ (All Bookings): GET /Bookings
+        // READ LIST: GET /Bookings
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var bookings = await _context.Bookings
+            var query = _context.Bookings
                 .Include(b => b.Venue)
                 .Include(b => b.UserAccount)
+                .AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out int currentUserId))
+                {
+                    return Forbid();
+                }
+
+                query = query.Where(b => b.UserAccountId == currentUserId);
+            }
+
+            var bookings = await query
                 .OrderByDescending(b => b.CreatedAtUtc)
                 .ToListAsync();
 
@@ -53,6 +67,15 @@ namespace Venufied_APPDEV.Controllers
             if (booking == null)
             {
                 return NotFound();
+            }
+
+            if (!User.IsInRole("Admin"))
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
+                {
+                    return Forbid();
+                }
             }
 
             return View(booking);
