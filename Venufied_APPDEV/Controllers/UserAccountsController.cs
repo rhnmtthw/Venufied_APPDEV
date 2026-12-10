@@ -77,11 +77,11 @@ namespace Venufied_APPDEV.Controllers
             UserAccount account,
             string password,
             string? adminInviteToken,
-            IConfiguration configuration)
+            [FromServices] IConfiguration configuration)
         {
             if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
             {
-                ModelState.AddModelError("PasswordHash", "Password must be at least 6 characters longs");
+                ModelState.AddModelError("PasswordHash", "Password must be at least 6 characters long");
             }
 
             if (account.Role == UserRole.Admin)
@@ -289,7 +289,12 @@ namespace Venufied_APPDEV.Controllers
             await HttpContext.SignInAsync("VenufiedCookie", claimsPrincipal);
 
             TempData["SuccessMessage"] = $"Welcome back, {account.FullName}!";
-            return RedirectToAction(nameof(Index));
+            if (account.Role == UserRole.Admin)
+            {
+                return RedirectToAction("Index", "Bookings");
+            }
+
+            return RedirectToAction("Index", "Venues");
         }
 
         // LOGOUT: POST /UserAccounts/Logout
