@@ -5,6 +5,7 @@ using Venufied_APPDEV.Data;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Venufied_APPDEV.Controllers
 {
@@ -19,6 +20,7 @@ namespace Venufied_APPDEV.Controllers
 
         // Account Lookup: Get /UserAccounts?searchTerm=....
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index(string? searchTerm)
         {
             var query = _context.UserAccounts.AsQueryable();
@@ -42,6 +44,7 @@ namespace Venufied_APPDEV.Controllers
 
         // READ SINGLE ACCOUNT: GET /UserAccounts/Details/5
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -292,6 +295,7 @@ namespace Venufied_APPDEV.Controllers
         // LOGOUT: POST /UserAccounts/Logout
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync("VenufiedCookie");

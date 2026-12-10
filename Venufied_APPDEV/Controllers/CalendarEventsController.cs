@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Venufied_APPDEV.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class CalendarEventsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -16,6 +18,7 @@ namespace Venufied_APPDEV.Controllers
         }
 
         // READ: GET /CalendarEvents
+        [AllowAnonymous]
         public async Task<IActionResult> Index()
         {
             var events = await _context.CalendarEvents
@@ -28,6 +31,7 @@ namespace Venufied_APPDEV.Controllers
 
         // READ (Single Event): GET /CalendarEvents/Details/5
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
