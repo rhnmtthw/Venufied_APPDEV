@@ -2,9 +2,11 @@
 using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Venufied_APPDEV.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class  VenuesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -14,6 +16,7 @@ namespace Venufied_APPDEV.Controllers
             _context = context;
         }
 
+        [AllowAnonymous]
         // READ: Get /Venues
         public async Task<IActionResult> Index()
         {
@@ -51,6 +54,7 @@ namespace Venufied_APPDEV.Controllers
 
         // READ (Single Venue): GET /Venues/Details/5
         [HttpGet]
+        [AllowAnonymous]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)

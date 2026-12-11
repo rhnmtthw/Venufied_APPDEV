@@ -2,24 +2,30 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
+using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Services;
+using System.Security.Cryptography;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Venufied_APPDEV.Controllers
 {
     public class UserAccountsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IEmailService _emailService;
 
-        public UserAccountsController(ApplicationDbContext context)
+        public UserAccountsController(ApplicationDbContext context, IEmailService emailService)
         {
             _context = context;
+            _emailService = emailService;
         }
 
         // Account Lookup: Get /UserAccounts?searchTerm=....
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index(string? searchTerm)
         {
             var query = _context.UserAccounts.AsQueryable();
@@ -43,6 +49,7 @@ namespace Venufied_APPDEV.Controllers
 
         // READ SINGLE ACCOUNT: GET /UserAccounts/Details/5
         [HttpGet]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Details(int? id)
         {
             if (id == null)
@@ -75,11 +82,11 @@ namespace Venufied_APPDEV.Controllers
             UserAccount account,
             string password,
             string? adminInviteToken,
-            IConfiguration configuration)
+            [FromServices] IConfiguration configuration)
         {
             if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
             {
-                ModelState.AddModelError("PasswordHash", "Password must be at least 6 characters longs");
+                ModelState.AddModelError("PasswordHash", "Password must be at least 6 characters long");
             }
 
             if (account.Role == UserRole.Admin)
@@ -134,6 +141,8 @@ namespace Venufied_APPDEV.Controllers
 
             _context.UserAccounts.Add(account);
             await _context.SaveChangesAsync();
+
+            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
 
             TempData["InfoMessage"] = $"Account created! Please verify the 6-digit OTP code sent to {account.Email}.";
             return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });
@@ -233,6 +242,13 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
+            account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+
+            await _context.SaveChangesAsync();
+
+            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
+
             TempData["InfoMessage"] = $"A new 6-digit OTP code was generated for {account.Email}.";
             return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });
         }
@@ -287,12 +303,18 @@ namespace Venufied_APPDEV.Controllers
             await HttpContext.SignInAsync("VenufiedCookie", claimsPrincipal);
 
             TempData["SuccessMessage"] = $"Welcome back, {account.FullName}!";
-            return RedirectToAction(nameof(Index));
+            if (account.Role == UserRole.Admin)
+            {
+                return RedirectToAction("Index", "Bookings");
+            }
+
+            return RedirectToAction("Index", "Venues");
         }
 
         // LOGOUT: POST /UserAccounts/Logout
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize]
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync("VenufiedCookie");
