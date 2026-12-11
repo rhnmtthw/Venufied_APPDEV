@@ -374,5 +374,64 @@ namespace Venufied_APPDEV.Controllers
             TempData["SuccessMessage"] = $"User account for {account.FullName} ({account.IdNumber}) was deleted.";
             return RedirectToAction(nameof(Index));
         }
+
+        // FORCE DELETE (Show Confirmation + Booking Count): GET /UserAccounts/ForceDelete/5
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ForceDelete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var account = await _context.UserAccounts
+                .Include(u => u.Bookings)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            return View(account);
+        }
+
+        // FORCE DELETE(Delete User + All Their Bookings): POST /UserAccounts/ForceDelete/5
+        [HttpPost, ActionName("ForceDelete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ForceDeleteConfirmed(int id)
+        {
+            var account = await _context.UserAccounts
+                .Include(u => u.Bookings)
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            string? currentUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(currentUserIdClaim, out int currentUserId) && account.Id == currentUserId)
+            {
+                TempData["ErrorMessage"] = "You cannot delete your own currently logged-in Admin account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            int deletedBookingsCount = account.Bookings.Count;
+
+            if (account.Bookings.Any())
+            {
+                _context.Bookings.RemoveRange(account.Bookings);
+            }
+
+            _context.UserAccounts.Remove(account);
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Deleted {account.FullName} ({account.IdNumber}) along with {deletedBookingsCount} booking(s).";
+            return RedirectToAction(nameof(Index));
+        }
     }
 }
