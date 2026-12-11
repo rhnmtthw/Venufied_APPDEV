@@ -31,10 +31,10 @@
                 <td>@u.Email</td>
                 <td><span class="badge bg-secondary">@u.Role</span></td>
                 <td>@(u.IsEmailVerified ? "Yes" : "Pending OTP")</td>
-                <td><a asp-action="Details" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Details</a></td>
                 <td>
                     <a asp-action="Details" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary">Details</a>
                     <a asp-action="Delete" asp-route-id="@u.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    <a asp-action="ForceDelete" asp-route-id="@u.Id" class="btn btn-sm btn-danger">Force Delete</a>
                 </td>
             </tr>
         }
