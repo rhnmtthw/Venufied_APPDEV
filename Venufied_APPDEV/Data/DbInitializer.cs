@@ -10,6 +10,7 @@ namespace Venufied_APPDEV.Data
         {
             await context.Database.MigrateAsync();
 
+            // 1. Ensure one default FAMO Admin account exists
             const string adminEmail = "famo.admin@pup.edu.ph";
             bool adminExists = await context.UserAccounts
                 .AnyAsync(u => u.Email.ToLower() == adminEmail);
@@ -33,12 +34,27 @@ namespace Venufied_APPDEV.Data
                 await context.SaveChangesAsync();
             }
 
+            // 2. Ensure all official PUP Revised Rental Matrix venues exist and stay in sync
             foreach (var venue in GetDefaultVenues())
             {
-                bool exists = await context.Venues.AnyAsync(v => v.Name == venue.Name);
-                if (!exists)
+                var existing = await context.Venues.FirstOrDefaultAsync(v => v.Name == venue.Name);
+                if (existing == null)
                 {
                     context.Venues.Add(venue);
+                }
+                else
+                {
+                    existing.Category = venue.Category;
+                    existing.Location = venue.Location;
+                    existing.Capacity = venue.Capacity;
+                    existing.Amenity = venue.Amenity;
+                    existing.Guidelines = venue.Guidelines;
+                    existing.DayInitialFourHoursFee = venue.DayInitialFourHoursFee;
+                    existing.DayExtensionHourlyRate = venue.DayExtensionHourlyRate;
+                    existing.NightInitialFourHoursFee = venue.NightInitialFourHoursFee;
+                    existing.NightExtensionHourlyRate = venue.NightExtensionHourlyRate;
+                    existing.IsRentable = venue.IsRentable;
+                    existing.UpdatedAtUtc = DateTime.UtcNow;
                 }
             }
 
@@ -48,17 +64,37 @@ namespace Venufied_APPDEV.Data
         private static List<Venue> GetDefaultVenues()
         {
             var now = DateTime.UtcNow;
+            const string standardRule = "Initial rental is 4 hours (FREE for PUP users, Day 8:00 AM-5:00 PM incl. ingress/egress); max 3 hours extension. Separate billing for utilities.";
+            const string dayNightRule = "Day (8:00 AM-5:00 PM) & Night special event (8:00 PM-12:00 MN) incl. ingress/egress; initial 4 hours + max 3 hours extension. Separate billing for utilities.";
 
             return new List<Venue>
             {
+                // =========================================================
+                // 1. AUDITORIUMS AND CONFERENCE HALLS
+                // =========================================================
                 new Venue
                 {
-                    Name = "Bulwagang Balagtas",
-                    Category = "Auditorium / Conference Hall",
-                    Location = "NALLRC, M.H. Del Pilar Campus",
-                    Capacity = 800,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block (8:00 AM-5:00 PM day); max 3-hour extension. Separate utility billing.",
+                    Name = "Function Rooms (A/B)",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "Student Development Center",
+                    Capacity = 100,
+                    Amenity = "w/o Aircon",
+                    Guidelines = "DO NOT EXIST ANYMORE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Cafe Hasmin",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "M.H. Del Pilar Campus",
+                    Capacity = 100,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
                     DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
@@ -68,29 +104,104 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "PUP Theatre / Tanghalan ng PUP",
-                    Category = "Auditorium / Conference Hall",
+                    Name = "Cebu Room",
+                    Category = "Auditoriums and Conference Halls",
                     Location = "M.H. Del Pilar Campus",
-                    Capacity = 300,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Night rental available for special events (8:00 PM-12:00 MN).",
+                    Capacity = 100,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
                     DayExtensionHourlyRate = 1000m,
-                    NightInitialFourHoursFee = 4000m,
-                    NightExtensionHourlyRate = 5000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
                     IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "PUP Theatre/Tanghalan ng PUP",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "College of Communication",
+                    Capacity = 300,
+                    Amenity = "W/Aircon",
+                    Guidelines = dayNightRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 2000m,
+                    NightInitialFourHoursFee = 4000m,
+                    NightExtensionHourlyRate = 2000m,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "CAL AVR/Multimedia Room",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "South Wing, 4th Floor",
+                    Capacity = 100,
+                    Amenity = "W/Aircon",
+                    Guidelines = "Converted to CCIS LABORATORY OFFICE per PUP Revised Rental Matrix (Feb 12, 2025). Not rentable.",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
                     UpdatedAtUtc = now
                 },
                 new Venue
                 {
                     Name = "Claro M. Recto Hall",
-                    Category = "Auditorium / Conference Hall",
-                    Location = "A. Mabini Campus",
-                    Capacity = 250,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block (8:00 AM-5:00 PM); max 3-hour extension. Separate utility billing.",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "South Wing, 6th Floor",
+                    Capacity = 300,
+                    Amenity = "W/Aircon",
+                    Guidelines = dayNightRule,
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 800m,
+                    DayExtensionHourlyRate = 2000m,
+                    NightInitialFourHoursFee = 8000m,
+                    NightExtensionHourlyRate = 4000m,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Manila Room",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "M.H. Del Pilar Campus",
+                    Capacity = 400,
+                    Amenity = "W/Aircon",
+                    Guidelines = dayNightRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 2000m,
+                    NightInitialFourHoursFee = 8000m,
+                    NightExtensionHourlyRate = 4000m,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Bulwagang Balagtas/NALLRC",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "NALLRC",
+                    Capacity = 800,
+                    Amenity = "W/Aircon",
+                    Guidelines = dayNightRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 4000m,
+                    NightInitialFourHoursFee = 12000m,
+                    NightExtensionHourlyRate = 6000m,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "A. Bonifacio Hall",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "NALLRC",
+                    Capacity = 80,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
@@ -98,14 +209,14 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "Ninoy Aquino Library and Learning Resources Center (NALLRC) Audio-Visual Room",
-                    Category = "Auditorium / Conference Hall",
-                    Location = "NALLRC, M.H. Del Pilar Campus",
-                    Capacity = 150,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Requires prior endorsement and separate utility billing.",
+                    Name = "Accenture",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "East Wing, 4th Floor",
+                    Capacity = 80,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 600m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
@@ -113,14 +224,14 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "COC Auditorium",
-                    Category = "Auditorium / Conference Hall",
-                    Location = "College of Communication, M.H. Del Pilar Campus",
-                    Capacity = 200,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Separate utility billing.",
+                    Name = "CAF AVR/Punungbayan",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "East Wing, 5th Floor",
+                    Capacity = 80,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 700m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
@@ -128,61 +239,311 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "HAS AVR / Lecture Hall",
-                    Category = "Auditorium / Conference Hall",
-                    Location = "College of Arts and Sciences / Academic Building",
-                    Capacity = 120,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Separate utility billing.",
+                    Name = "NALLRC Multi Media Room",
+                    Category = "Auditoriums and Conference Halls",
+                    Location = "NALLRC",
+                    Capacity = 60,
+                    Amenity = "W/Aircon",
+                    Guidelines = "Converted to OPEN UNIVERSITY OFFICE per PUP Revised Rental Matrix (Feb 12, 2025). Not rentable.",
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+
+                // =========================================================
+                // 2. CLASSROOMS AND LECTURE HALLS (10 TO 50 PAX CAPACITY)
+                // =========================================================
+                new Venue
+                {
+                    Name = "COC Audio Visual Room",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "College of Communication",
+                    Capacity = 30,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "AVR/Gabriela Silang Hall",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "CEA",
+                    Capacity = 30,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "AVR (Institute of Technology)",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "Institute of Technology",
+                    Capacity = 30,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Classroom (Graduate School - With Aircon)",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "Graduate School",
+                    Capacity = 30,
+                    Amenity = "W/Aircon",
+                    Guidelines = "NOT RENTABLE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Classroom (Graduate School - Without Aircon)",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "Graduate School",
+                    Capacity = 30,
+                    Amenity = "w/o Aircon",
+                    Guidelines = "NOT RENTABLE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Conference Room GS 408-409",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "M.H. Del Pilar Campus",
+                    Capacity = 30,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Lobby South Wing (Ground, 2nd, 3rd, 4th, 5th, 6th Floors)",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "Main Building",
+                    Capacity = 50,
+                    Amenity = "Open Area",
+                    Guidelines = "Initial 4 hours FREE for PUP users; PHP 1,000.00 per succeeding extension hour (Transient Business applies). Limited to exhibits and activities that do not require a sound system; programs/activities that may disturb ongoing classes are not allowed.",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "4th Floor Open Area (ESRC)",
+                    Category = "Classrooms and Lecture Halls",
+                    Location = "ESRC",
+                    Capacity = 50,
+                    Amenity = "Open Area",
+                    Guidelines = "NOT RENTABLE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+
+                // =========================================================
+                // 3. LABORATORIES AND RESEARCH CENTERS
+                // =========================================================
+                new Venue
+                {
+                    Name = "Speech Laboratory",
+                    Category = "Laboratories and Research Centers",
+                    Location = "South Wing, 6th Floor",
+                    Capacity = 20,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "ICT Center-AVR Phase 1",
+                    Category = "Laboratories and Research Centers",
+                    Location = "NALLRC",
+                    Capacity = 40,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "ICT Center-AVR Phase 2 (JDV)",
+                    Category = "Laboratories and Research Centers",
+                    Location = "NALLRC",
+                    Capacity = 20,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "ICT Center Phase 1- Computer Laboratory 1",
+                    Category = "Laboratories and Research Centers",
+                    Location = "NALLRC",
+                    Capacity = 50,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "ICT Center Phase 1- Computer Laboratory 2",
+                    Category = "Laboratories and Research Centers",
+                    Location = "NALLRC",
+                    Capacity = 50,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "ICT Center Research Laboratory",
+                    Category = "Laboratories and Research Centers",
+                    Location = "NALLRC",
+                    Capacity = 20,
+                    Amenity = "W/Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
                     UpdatedAtUtc = now
                 },
 
-                // Sports Facilities
+                // =========================================================
+                // 4. SPORTS FACILITIES
+                // =========================================================
                 new Venue
                 {
-                    Name = "Gymnasium (Without Aircon)",
-                    Category = "Sports Facility",
+                    Name = "Soccer/Baseball Field",
+                    Category = "Sports Facilities",
                     Location = "Vicinity of Mabini Campus",
                     Capacity = 2000,
-                    Amenity = "Without Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Fixed special-event utility fee applies separately.",
+                    Amenity = "Open Area",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
                     DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Track and Field/Oval",
+                    Category = "Sports Facilities",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 2000,
+                    Amenity = "Open Area",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Gymnasium (Without Aircon)",
+                    Category = "Sports Facilities",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 800,
+                    Amenity = "Covered w/o Aircon",
+                    Guidelines = "Day/Night 4h initial + max 3h ext. PUP add-ons: PHP 350.00 ball rent, PHP 500.00 net rent, PHP 3,000.00 fixed utilities (on special event).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 4000m,
+                    NightInitialFourHoursFee = 10000m,
+                    NightExtensionHourlyRate = 5000m,
                     IsRentable = true,
                     UpdatedAtUtc = now
                 },
                 new Venue
                 {
                     Name = "Gymnasium (With Aircon)",
-                    Category = "Sports Facility",
+                    Category = "Sports Facilities",
                     Location = "Vicinity of Mabini Campus",
-                    Capacity = 2000,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Night rental available for approved special events (8:00 PM-12:00 MN).",
+                    Capacity = 800,
+                    Amenity = "Covered w/ Aircon",
+                    Guidelines = "Day/Night 4h initial + max 3h ext. PUP add-ons: PHP 350.00 ball rent, PHP 500.00 net rent, PHP 3,000.00 fixed utilities (on special event).",
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 1500m,
-                    NightInitialFourHoursFee = 4000m,
-                    NightExtensionHourlyRate = 5000m,
+                    DayExtensionHourlyRate = 6000m,
+                    NightInitialFourHoursFee = 14000m,
+                    NightExtensionHourlyRate = 7000m,
                     IsRentable = true,
                     UpdatedAtUtc = now
                 },
                 new Venue
                 {
-                    Name = "University Swimming Pool",
-                    Category = "Sports Facility",
+                    Name = "Swimming Pool",
+                    Category = "Sports Facilities",
                     Location = "Vicinity of Mabini Campus",
-                    Capacity = 150,
+                    Capacity = 1000,
                     Amenity = "Open Area",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Safety marshals and lifeguard clearance required.",
+                    Guidelines = "FREE initial 4 hours / PHP 2,000.00 per succeeding extension hour — max of 10 pax (swimmer) per rental block. Separate billing for utilities.",
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
+                    DayExtensionHourlyRate = 2000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
@@ -191,199 +552,92 @@ namespace Venufied_APPDEV.Data
                 new Venue
                 {
                     Name = "Tennis Court",
-                    Category = "Sports Facility",
+                    Category = "Sports Facilities",
                     Location = "Vicinity of Mabini Campus",
-                    Capacity = 80,
-                    Amenity = "Open Area",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Appropriate athletic footwear required.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 300m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Basketball / Volleyball Outdoor Court",
-                    Category = "Sports Facility",
-                    Location = "Vicinity of Mabini Campus",
-                    Capacity = 200,
-                    Amenity = "Open Area",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Subject to varsity and PE class schedules.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 300m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-
-                // Classrooms & Seminar Rooms
-                new Venue
-                {
-                    Name = "Standard Lecture Classroom (With Aircon)",
-                    Category = "Classroom",
-                    Location = "Main / Academic Buildings",
-                    Capacity = 50,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Keep chairs arranged and lights/AC off after use.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 250m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Standard Lecture Classroom (Without Aircon)",
-                    Category = "Classroom",
-                    Location = "Main / Academic Buildings",
-                    Capacity = 50,
-                    Amenity = "Without Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Subject to academic class availability.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 150m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Seminar / Conference Room A",
-                    Category = "Classroom",
-                    Location = "A. Mabini Campus",
-                    Capacity = 60,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Separate utility billing.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 350m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Seminar / Conference Room B",
-                    Category = "Classroom",
-                    Location = "A. Mabini Campus",
-                    Capacity = 40,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Separate utility billing.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 300m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Graduate School Function Hall",
-                    Category = "Classroom",
-                    Location = "A. Mabini Campus",
                     Capacity = 100,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Separate utility billing.",
+                    Amenity = "Open Area",
+                    Guidelines = "FREE initial 4 hours / PHP 2,000.00 per succeeding extension hour — max of 4 pax (players) per rental block. Separate billing for utilities.",
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
+                    DayExtensionHourlyRate = 2000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Open Court-Basketball",
+                    Category = "Sports Facilities",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 30,
+                    Amenity = "Open Area",
+                    Guidelines = "DO NOT EXIST ANYMORE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Open Court-Volleyball",
+                    Category = "Sports Facilities",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 30,
+                    Amenity = "Open Area",
+                    Guidelines = "DO NOT EXIST ANYMORE per PUP Revised Rental Matrix (Feb 12, 2025).",
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 0m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = false,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "Fitness Gym",
+                    Category = "Sports Facilities",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 20,
+                    Amenity = "w/o Aircon",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
+                    NightInitialFourHoursFee = null,
+                    NightExtensionHourlyRate = null,
+                    IsRentable = true,
+                    UpdatedAtUtc = now
+                },
+                new Venue
+                {
+                    Name = "NDC Basketball Court",
+                    Category = "Sports Facilities",
+                    Location = "NDC/CEA",
+                    Capacity = 150,
+                    Amenity = "Covered Court",
+                    Guidelines = standardRule,
+                    DayInitialFourHoursFee = 0m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
                     UpdatedAtUtc = now
                 },
 
-                // Laboratories
+                // =========================================================
+                // 5. OUTDOOR SPACES
+                // =========================================================
                 new Venue
                 {
-                    Name = "Computer Laboratory 1",
-                    Category = "Lab",
-                    Location = "Academic Building",
-                    Capacity = 45,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Lab technician supervision and separate utility billing required.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Computer Laboratory 2",
-                    Category = "Lab",
-                    Location = "Academic Building",
-                    Capacity = 45,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Lab technician supervision and separate utility billing required.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Science / Chemistry Laboratory",
-                    Category = "Lab",
-                    Location = "Science Building",
-                    Capacity = 40,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Safety protocols and separate utility billing apply.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Engineering / Electronics Laboratory",
-                    Category = "Lab",
-                    Location = "Engineering Building",
-                    Capacity = 40,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Equipment checklist required before and after use.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Speech / Media Production Studio",
-                    Category = "Lab",
-                    Location = "College of Communication",
-                    Capacity = 35,
-                    Amenity = "With Aircon",
-                    Guidelines = "4-hour initial block; max 3-hour extension. No food or drinks inside studio.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 450m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-
-                // Outdoor Spaces & Non-Rentable Areas
-                new Venue
-                {
-                    Name = "Linear Park / Promenade",
-                    Category = "Outdoor Space",
-                    Location = "M.H. Del Pilar Campus",
-                    Capacity = 300,
+                    Name = "Interfaith Chapel",
+                    Category = "Outdoor Spaces",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 150,
                     Amenity = "Open Area",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Clean-up and waste disposal mandatory.",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 400m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
                     IsRentable = true,
@@ -391,27 +645,12 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "Amphitheater / Open Quadrangle",
-                    Category = "Outdoor Space",
-                    Location = "A. Mabini Campus",
-                    Capacity = 600,
-                    Amenity = "Open Area",
-                    Guidelines = "4-hour initial block; max 3-hour extension. Noise and crowd-control guidelines apply.",
-                    DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 500m,
-                    NightInitialFourHoursFee = null,
-                    NightExtensionHourlyRate = null,
-                    IsRentable = true,
-                    UpdatedAtUtc = now
-                },
-                new Venue
-                {
-                    Name = "Freedom Park",
-                    Category = "Outdoor Space",
+                    Name = "Freedom Park (for University sponsored activities only)",
+                    Category = "Outdoor Spaces",
                     Location = "Vicinity of Mabini Campus",
                     Capacity = 500,
                     Amenity = "Open Area",
-                    Guidelines = "Marked Not Rentable for regular bookings per PUP Revised Rental Matrix.",
+                    Guidelines = "NOT RENTABLE (for University sponsored activities only) per PUP Revised Rental Matrix (Feb 12, 2025).",
                     DayInitialFourHoursFee = 0m,
                     DayExtensionHourlyRate = 0m,
                     NightInitialFourHoursFee = null,
@@ -421,12 +660,12 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "Main Campus Grounds / Restricted Area",
-                    Category = "Outdoor Space",
-                    Location = "A. Mabini Campus",
-                    Capacity = 400,
+                    Name = "Open Area leading to Tahanan ng Alumni",
+                    Category = "Outdoor Spaces",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 200,
                     Amenity = "Open Area",
-                    Guidelines = "Marked Not Rentable for standard bookings; requires special FAMO / university clearance.",
+                    Guidelines = "NOT RENTABLE per PUP Revised Rental Matrix (Feb 12, 2025).",
                     DayInitialFourHoursFee = 0m,
                     DayExtensionHourlyRate = 0m,
                     NightInitialFourHoursFee = null,
@@ -436,17 +675,17 @@ namespace Venufied_APPDEV.Data
                 },
                 new Venue
                 {
-                    Name = "Covered Walk / Under-Maintenance Space",
-                    Category = "Outdoor Space",
-                    Location = "Campus Grounds",
-                    Capacity = 100,
-                    Amenity = "Without Aircon",
-                    Guidelines = "Currently marked Not Rentable.",
+                    Name = "Ampitheatre",
+                    Category = "Outdoor Spaces",
+                    Location = "Vicinity of Mabini Campus",
+                    Capacity = 200,
+                    Amenity = "Open Area",
+                    Guidelines = standardRule,
                     DayInitialFourHoursFee = 0m,
-                    DayExtensionHourlyRate = 0m,
+                    DayExtensionHourlyRate = 1000m,
                     NightInitialFourHoursFee = null,
                     NightExtensionHourlyRate = null,
-                    IsRentable = false,
+                    IsRentable = true,
                     UpdatedAtUtc = now
                 }
             };
