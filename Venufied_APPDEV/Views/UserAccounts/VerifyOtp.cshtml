@@ -13,7 +13,7 @@
 
     <div asp-validation-summary="All" class="text-danger"></div>
 
-    <form asp-action="VerifyOtp" asp-route-id="@Model.Id" method="post" class="card p-3 mb-2">
+    <form asp-action="VerifyOtp" method="post" class="card p-3 mb-2">
         <div class="mb-3">
             <label class="form-label">6-Digit OTP Code</label>
             <input type="text" name="otpCode" maxlength="6" class="form-control" placeholder="123456" required />
@@ -21,7 +21,7 @@
         <button type="submit" class="btn btn-primary w-100">Verify</button>
     </form>
 
-    <form asp-action="ResendOtp" asp-route-id="@Model.Id" method="post">
+    <form asp-action="ResendOtp" method="post">
         <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Resend OTP</button>
     </form>
 </div>
