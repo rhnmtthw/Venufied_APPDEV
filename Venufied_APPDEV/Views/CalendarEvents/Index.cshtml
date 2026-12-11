@@ -1,0 +1,65 @@
+﻿@model IEnumerable<Venufied_APPDEV.Models.CalendarEvent>
+@{
+    ViewData["Title"] = "Unified Calendar";
+}
+
+<!-- Replace your <h3> line at the top with this: -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Venufied Unified Calendar</h3>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Add Holiday / Event</a>
+    }
+</div>
+<div id="calendar" class="bg-white p-3 border rounded shadow-sm mb-4"></div>
+<!-- Paste this table right below <div id="calendar"...></div> (above the <link> tag): -->
+<h5 class="mt-4">Holidays & University Events</h5>
+<table class="table table-bordered table-sm align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Title</th>
+            <th>Type</th>
+            <th>Venue</th>
+            <th>Schedule</th>
+            <th>Blocks Bookings?</th>
+            @if (User.IsInRole("Admin"))
+            {
+                <th>Actions</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td><strong>@e.Title</strong></td>
+                <td>@e.EventType</td>
+                <td>@(e.Venue?.Name ?? "All Venues (Campus-Wide)")</td>
+                <td>@e.StartDateTime.ToString("MMM dd, hh:mm tt") – @e.EndDateTime.ToString("MMM dd, hh:mm tt")</td>
+                <td>@(e.BlocksVenues ? "Yes" : "No")</td>
+                @if (User.IsInRole("Admin"))
+                {
+                    <td>
+                        <a asp-action="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@e.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script>
+    /* global FullCalendar */
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var calendarEl = document.getElementById('calendar');
+        var calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: '/CalendarEvents/GetUnifiedCalendarEvents'
+        });
+        calendar.render();
+    });
+</script>

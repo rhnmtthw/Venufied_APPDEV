@@ -26,16 +26,69 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        <!-- Inside your navbar <ul class="navbar-nav flex-grow-1"> -->
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Venues" asp-action="Index">Venues</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="CalendarEvents" asp-action="Index">Calendar</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-controller="Bookings" asp-action="Index">Bookings</a>
+                        </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="UserAccounts" asp-action="Index">Accounts</a>
+                            </li>
+                        }
+
+                        <!-- Right side of navbar (Login / Logout) -->
+                        <ul class="navbar-nav ms-auto">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <li class="nav-item d-flex align-items-center me-2">
+                                    <span class="badge bg-secondary">@User.Identity.Name</span>
+                                </li>
+                                <li class="nav-item">
+                                    <form asp-controller="UserAccounts" asp-action="Logout" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Logout</button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Login">Login</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Register">Register</a></li>
+                            }
+                        </ul>
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
+    <main role="main" class="pb-3">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["InfoMessage"] != null)
+            {
+                <div class="alert alert-info">@TempData["InfoMessage"]</div>
+            }
+            @if (TempData["WarningMessage"] != null)
+            {
+                <div class="alert alert-warning">@TempData["WarningMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+            }
             @RenderBody()
         </main>
     </div>
+
 
     <footer class="border-top footer text-muted">
         <div class="container">

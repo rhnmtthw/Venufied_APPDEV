@@ -4,9 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
 using Venufied_APPDEV.Services;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Venufied_APPDEV.Controllers
 {
+    [Authorize]
     public class BookingsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -20,13 +23,27 @@ namespace Venufied_APPDEV.Controllers
             _env = env;
         }
 
-        // READ (All Bookings): GET /Bookings
+        // READ LIST: GET /Bookings
         [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var bookings = await _context.Bookings
+            var query = _context.Bookings
                 .Include(b => b.Venue)
                 .Include(b => b.UserAccount)
+                .AsQueryable();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out int currentUserId))
+                {
+                    return Forbid();
+                }
+
+                query = query.Where(b => b.UserAccountId == currentUserId);
+            }
+
+            var bookings = await query
                 .OrderByDescending(b => b.CreatedAtUtc)
                 .ToListAsync();
 
@@ -50,6 +67,15 @@ namespace Venufied_APPDEV.Controllers
             if (booking == null)
             {
                 return NotFound();
+            }
+
+            if (!User.IsInRole("Admin"))
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
+                {
+                    return Forbid();
+                }
             }
 
             return View(booking);
@@ -148,6 +174,15 @@ namespace Venufied_APPDEV.Controllers
             booking.Status = BookingStatus.Pending;
             booking.CreatedAtUtc = DateTime.UtcNow;
 
+            // Stamp the logged-in user's ID from their "VenufiedCookie" claim
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+            {
+                return Challenge();
+            }
+
+            booking.UserAccountId = currentUserId;
+
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
@@ -163,6 +198,15 @@ namespace Venufied_APPDEV.Controllers
             if (booking == null)
             {
                 return NotFound();
+            }
+
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bool isParsedUser = int.TryParse(userIdClaim, out int currentUserId);
+            bool isAdmin = User.IsInRole("Admin");
+
+            if (!isParsedUser || (booking.UserAccountId != currentUserId && !isAdmin))
+            {
+                return Forbid();
             }
 
             if (booking.Status == BookingStatus.Cancelled || booking.Status == BookingStatus.Rejected)
@@ -191,6 +235,7 @@ namespace Venufied_APPDEV.Controllers
         // FAMO APPROVE: POST /Bookings/Approve/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Approve(
             int id,
             decimal? assessedEnergyFee,
@@ -231,6 +276,7 @@ namespace Venufied_APPDEV.Controllers
         // FAMO REJECT: POST /Bookings/Reject/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Reject(int id, string? famoRemarks)
         {
             var booking = await _context.Bookings.FindAsync(id);
