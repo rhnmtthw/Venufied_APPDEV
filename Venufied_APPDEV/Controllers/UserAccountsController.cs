@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Venufied_APPDEV.Models;
-using Venufied_APPDEV.Data;
-using System.Security.Cryptography;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
+using System.Security.Cryptography;
+using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Models;
 
 namespace Venufied_APPDEV.Controllers
 {
@@ -318,6 +319,60 @@ namespace Venufied_APPDEV.Controllers
                 expectedHash.Length);
 
             return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+        }
+
+        // DELETE (Show Confirmation Page): GET /UserAccounts/Delete/5
+        [HttpGet]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var account = await _context.UserAccounts
+                .FirstOrDefaultAsync(u => u.Id == id);
+
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            return View(account);
+        }
+
+        // DELETE (Actually Remove Account): POST /UserAccounts/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var account = await _context.UserAccounts.FindAsync(id);
+            if (account == null)
+            {
+                return NotFound();
+            }
+
+            string? currentUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(currentUserIdClaim, out int currentUserId) && account.Id == currentUserId)
+            {
+                TempData["ErrorMessage"] = "You cannot delete your own currently logged-in Admin account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            bool hasBookings = await _context.Bookings.AnyAsync(b => b.UserAccountId == id);
+            if (hasBookings)
+            {
+                TempData["ErrorMessage"] = "This account cannot be deleted because it has existing venue bookings.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            _context.UserAccounts.Remove(account);
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"User account for {account.FullName} ({account.IdNumber}) was deleted.";
+            return RedirectToAction(nameof(Index));
         }
     }
 }
