@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Models;
 using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Services;
 using System.Security.Cryptography;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
@@ -12,10 +13,12 @@ namespace Venufied_APPDEV.Controllers
     public class UserAccountsController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IEmailService _emailService;
 
-        public UserAccountsController(ApplicationDbContext context)
+        public UserAccountsController(ApplicationDbContext context, IEmailService emailService)
         {
             _context = context;
+            _emailService = emailService;
         }
 
         // Account Lookup: Get /UserAccounts?searchTerm=....
@@ -137,6 +140,8 @@ namespace Venufied_APPDEV.Controllers
             _context.UserAccounts.Add(account);
             await _context.SaveChangesAsync();
 
+            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
+
             TempData["InfoMessage"] = $"Account created! Please verify the 6-digit OTP code sent to {account.Email}.";
             return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });
         }
@@ -234,6 +239,13 @@ namespace Venufied_APPDEV.Controllers
             account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
 
             await _context.SaveChangesAsync();
+
+            account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+
+            await _context.SaveChangesAsync();
+
+            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
 
             TempData["InfoMessage"] = $"A new 6-digit OTP code was generated for {account.Email}.";
             return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });

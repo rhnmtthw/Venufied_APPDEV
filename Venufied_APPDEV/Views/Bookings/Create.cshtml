@@ -1,0 +1,80 @@
+﻿@model Venufied_APPDEV.Models.Booking
+@using Venufied_APPDEV.Models
+@{
+    ViewData["Title"] = "Book a Venue";
+}
+
+<div class="col-md-8 mx-auto mt-3">
+    <h3>Book a PUP Venue</h3>
+    <div asp-validation-summary="All" class="text-danger mb-2"></div>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="card p-4 shadow-sm">
+        @Html.AntiForgeryToken()
+        <h5 class="border-bottom pb-2 mb-3">Section 1: Requesting Party</h5>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="RequestingPartyOrOrg" class="form-label">Requesting Party / Org / Office</label>
+                <input asp-for="RequestingPartyOrOrg" class="form-control" placeholder="e.g., PUP Computer Society" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="PersonInCharge" class="form-label">Person-in-Charge</label>
+                <input asp-for="PersonInCharge" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Position" class="form-label">Position</label>
+                <input asp-for="Position" class="form-control" placeholder="e.g., Event Head / President" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="ContactNumber" class="form-label">Contact Number</label>
+                <input asp-for="ContactNumber" class="form-control" placeholder="09XX-XXX-XXXX" required />
+            </div>
+        </div>
+
+        <h5 class="border-bottom pb-2 mb-3">Section 2: Venue, Schedule & Endorsement</h5>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="VenueId" class="form-label">PUP Venue (Rentable Only)</label>
+                <select asp-for="VenueId" asp-items="ViewBag.VenueId" class="form-select" required>
+                    <option value="">-- Select a Venue --</option>
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="NatureOfActivity" class="form-label">Nature of Activity</label>
+                <select asp-for="NatureOfActivity" asp-items="Html.GetEnumSelectList<NatureOfActivity>()" class="form-select" required></select>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="EventTitle" class="form-label">Event Title</label>
+                <input asp-for="EventTitle" class="form-control" required />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ExpectedAttendees" class="form-label">Expected Attendees</label>
+                <input asp-for="ExpectedAttendees" type="number" min="1" class="form-control" required />
+            </div>
+            <div class="col-12">
+                <label asp-for="Purpose" class="form-label">Purpose</label>
+                <textarea asp-for="Purpose" rows="2" class="form-control" required></textarea>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="StartDateTime" class="form-label">Start Date & Time</label>
+                <input asp-for="StartDateTime" type="datetime-local" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="EndDateTime" class="form-label">End Date & Time (Max 7 hrs)</label>
+                <input asp-for="EndDateTime" type="datetime-local" class="form-control" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="EndorserOrAdviserName" class="form-label">Adviser / Endorser Name (Optional)</label>
+                <input asp-for="EndorserOrAdviserName" class="form-control" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Signed Endorsement & Undertaking (PDF)</label>
+                <input type="file" name="endorsementPdf" accept=".pdf" class="form-control" required />
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">Submit Booking Request</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>

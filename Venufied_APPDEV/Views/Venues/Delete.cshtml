@@ -1,0 +1,14 @@
+﻿@model Venufied_APPDEV.Models.Venue
+@{
+    ViewData["Title"] = "Delete Venue";
+}
+
+<div class="col-md-6 mx-auto mt-4 card p-4 border-danger shadow-sm">
+    <h4 class="text-danger">Delete Venue?</h4>
+    <p>Are you sure you want to delete <strong>@Model.Name</strong> (@Model.Location)?</p>
+    <form asp-action="Delete" method="post" class="d-flex gap-2">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>

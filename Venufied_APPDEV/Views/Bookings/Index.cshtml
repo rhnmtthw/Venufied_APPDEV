@@ -1,0 +1,56 @@
+﻿@model IEnumerable<Venufied_APPDEV.Models.Booking>
+@{
+    ViewData["Title"] = "Bookings";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>@(User.IsInRole("Admin") ? "All Booking Requests (FAMO)" : "My Bookings")</h3>
+    <a asp-action="Create" class="btn btn-primary">+ Book a Venue</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-light border">No bookings yet. Click <strong>+ Book a Venue</strong> to test your first reservation!</div>
+}
+else
+{
+    <table class="table table-hover table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Event</th>
+                <th>Venue</th>
+                <th>Requester</th>
+                <th>Schedule</th>
+                <th>Est. / Final Fee</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Model)
+            {
+                <tr>
+                    <td>
+                        <strong>@b.EventTitle</strong><br />
+                        @if (b.HasScheduleConflictWarning)
+                        {
+                            <span class="badge bg-warning text-dark">Conflict</span>
+                        }
+                        @if (b.HasCapacityWarning)
+                        {
+                            <span class="badge bg-danger">Over Capacity</span>
+                        }
+                    </td>
+                    <td>@b.Venue?.Name</td>
+                    <td>@b.UserAccount?.FullName</td>
+                    <td>@b.StartDateTime.ToString("MMM dd, hh:mm tt") - @b.EndDateTime.ToString("hh:mm tt")</td>
+                    <td>₱@((b.FinalTotalFee ?? b.EstimatedVenueRentalFee).ToString("N2"))</td>
+                    <td><span class="badge bg-info text-dark">@b.Status</span></td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">View / Manage</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
