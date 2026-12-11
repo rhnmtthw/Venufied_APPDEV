@@ -7,8 +7,7 @@ using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Services;
 using System.Security.Cryptography;
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authorization;
+using System.Text.Json;
 
 namespace Venufied_APPDEV.Controllers
 {
@@ -16,6 +15,7 @@ namespace Venufied_APPDEV.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IEmailService _emailService;
+        private const string PendingRegSessionKey = "PendingRegistration";
 
         public UserAccountsController(ApplicationDbContext context, IEmailService emailService)
         {
@@ -74,8 +74,7 @@ namespace Venufied_APPDEV.Controllers
             return View();
         }
 
-
- 
+        // REGISTER (Save New Account): POST /UserAccounts/Register
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(
@@ -86,7 +85,7 @@ namespace Venufied_APPDEV.Controllers
         {
             if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
             {
-                ModelState.AddModelError("PasswordHash", "Password must be at least 6 characters long");
+                ModelState.AddModelError("password", "Password must be at least 6 characters long.");
             }
 
             if (account.Role == UserRole.Admin)
@@ -130,22 +129,27 @@ namespace Venufied_APPDEV.Controllers
                 return View(account);
             }
 
-            account.IdNumber = normalizedId;
-            account.Email = normalizedEmail;
-            account.FullName = account.FullName.Trim();
-            account.PasswordHash = HashPassword(password);
-            account.IsEmailVerified = false;
-            account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
-            account.CreatedAtUtc = DateTime.UtcNow;
+            var pending = new PendingRegistrationData
+            {
+                IdNumber = normalizedId,
+                FullName = account.FullName.Trim(),
+                Birthdate = account.Birthdate,
+                Email = normalizedEmail,
+                PasswordHash = HashPassword(password),
+                Role = account.Role,
+                OrgOrPosition = account.OrgOrPosition?.Trim(),
+                DepartmentOrOffice = account.DepartmentOrOffice?.Trim(),
+                AdminInviteTokenUsed = account.AdminInviteTokenUsed,
+                EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(),
+                OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15)
+            };
 
-            _context.UserAccounts.Add(account);
-            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString(PendingRegSessionKey, JsonSerializer.Serialize(pending));
 
-            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
+            await _emailService.SendOtpEmailAsync(pending.Email, pending.FullName, pending.EmailOtpCode);
 
-            TempData["InfoMessage"] = $"Account created! Please verify the 6-digit OTP code sent to {account.Email}.";
-            return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });
+            TempData["InfoMessage"] = $"We sent a 6-digit OTP code to {pending.Email}. Please verify it to complete registration.";
+            return RedirectToAction(nameof(VerifyOtp));
         }
 
         private static string HashPassword(string password)
@@ -161,96 +165,141 @@ namespace Venufied_APPDEV.Controllers
             return $"{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}";
         }
 
-        // VERIFY OTP (Show Form): GET /UserAccounts/VerifyOtp/5
+        // VERIFY OTP (Show Form): GET /UserAccounts/VerifyOtp
         [HttpGet]
-        public async Task<IActionResult> VerifyOtp(int? id)
+        public IActionResult VerifyOtp()
         {
-            if (id == null)
+            var pending = GetPendingRegistration();
+            if (pending == null)
             {
-                return NotFound();
+                TempData["WarningMessage"] = "Your registration session expired. Please register again.";
+                return RedirectToAction(nameof(Register));
             }
 
-            var account = await _context.UserAccounts.FindAsync(id);
-            if (account == null)
+            var previewAccount = new UserAccount
             {
-                return NotFound();
-            }
+                Email = pending.Email,
+                FullName = pending.FullName,
+                EmailOtpCode = pending.EmailOtpCode
+            };
 
-            return View(account);
+            return View(previewAccount);
         }
 
-        // VERIFY OTP (Check 6-Digit Code): POST /UserAccounts/VerifyOtp/5
+        // VERIFY OTP (Check 6-Digit Code & Save to DB): POST /UserAccounts/VerifyOtp
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> VerifyOtp(int id, string? otpCode)
+        public async Task<IActionResult> VerifyOtp(string? otpCode)
         {
-            var account = await _context.UserAccounts.FindAsync(id);
-            if (account == null)
+            var pending = GetPendingRegistration();
+            if (pending == null)
             {
-                return NotFound();
+                TempData["WarningMessage"] = "Your registration session expired. Please register again.";
+                return RedirectToAction(nameof(Register));
             }
 
-            if (account.IsEmailVerified)
+            var previewAccount = new UserAccount
             {
-                TempData["SuccessMessage"] = "Your email is already verified. You can log in now.";
-                return RedirectToAction(nameof(Login));
-            }
+                Email = pending.Email,
+                FullName = pending.FullName,
+                EmailOtpCode = pending.EmailOtpCode
+            };
 
             string cleanCode = (otpCode ?? string.Empty).Trim();
 
-            if (string.IsNullOrWhiteSpace(account.EmailOtpCode) || account.OtpExpiresAtUtc == null)
+            if (DateTime.UtcNow > pending.OtpExpiresAtUtc)
             {
-                ModelState.AddModelError(nameof(account.EmailOtpCode), "No active OTP code was found. Please request a new code.");
-                return View(account);
+                ModelState.AddModelError(nameof(UserAccount.EmailOtpCode), "This OTP code has expired. Please click Resend OTP.");
+                return View(previewAccount);
             }
 
-            if (DateTime.UtcNow > account.OtpExpiresAtUtc.Value)
+            if (!string.Equals(pending.EmailOtpCode, cleanCode, StringComparison.Ordinal))
             {
-                ModelState.AddModelError(nameof(account.EmailOtpCode), "This OTP code has expired. Please click Resend OTP.");
-                return View(account);
+                ModelState.AddModelError(nameof(UserAccount.EmailOtpCode), "Invalid 6-digit OTP code. Please try again.");
+                return View(previewAccount);
             }
 
-            if (!string.Equals(account.EmailOtpCode, cleanCode, StringComparison.Ordinal))
+            // Re-check duplicates in case someone else registered while waiting for OTP
+            bool duplicateExists = await _context.UserAccounts
+                .AnyAsync(u => u.Email.ToLower() == pending.Email || u.IdNumber == pending.IdNumber);
+            if (duplicateExists)
             {
-                ModelState.AddModelError(nameof(account.EmailOtpCode), "Invalid 6-digit OTP code. Please try again.");
-                return View(account);
+                HttpContext.Session.Remove(PendingRegSessionKey);
+                TempData["WarningMessage"] = "An account with this email or ID number was already registered.";
+                return RedirectToAction(nameof(Register));
             }
 
-            account.IsEmailVerified = true;
-            account.EmailOtpCode = null;
-            account.OtpExpiresAtUtc = null;
+            // OTP is confirmed -> now save the verified account to SQL Server
+            var newAccount = new UserAccount
+            {
+                IdNumber = pending.IdNumber,
+                FullName = pending.FullName,
+                Birthdate = pending.Birthdate,
+                Email = pending.Email,
+                PasswordHash = pending.PasswordHash,
+                Role = pending.Role,
+                OrgOrPosition = pending.OrgOrPosition,
+                DepartmentOrOffice = pending.DepartmentOrOffice,
+                AdminInviteTokenUsed = pending.AdminInviteTokenUsed,
+                IsEmailVerified = true,
+                EmailOtpCode = null,
+                OtpExpiresAtUtc = null,
+                CreatedAtUtc = DateTime.UtcNow
+            };
 
+            _context.UserAccounts.Add(newAccount);
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = "Email verified successfully! You can now log in.";
+            HttpContext.Session.Remove(PendingRegSessionKey);
+
+            TempData["SuccessMessage"] = "Email verified and account registered! You can now log in.";
             return RedirectToAction(nameof(Login));
         }
 
-        // RESEND OTP: POST /UserAccounts/ResendOtp/5
+        // RESEND OTP: POST /UserAccounts/ResendOtp
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ResendOtp(int id)
+        public async Task<IActionResult> ResendOtp()
         {
-            var account = await _context.UserAccounts.FindAsync(id);
-            if (account == null)
+            var pending = GetPendingRegistration();
+            if (pending == null)
             {
-                return NotFound();
+                TempData["WarningMessage"] = "Your registration session expired. Please register again.";
+                return RedirectToAction(nameof(Register));
             }
 
-            account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+            pending.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+            pending.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
 
-            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString(PendingRegSessionKey, JsonSerializer.Serialize(pending));
 
-            account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+            await _emailService.SendOtpEmailAsync(pending.Email, pending.FullName, pending.EmailOtpCode);
 
-            await _context.SaveChangesAsync();
+            TempData["InfoMessage"] = $"A new 6-digit OTP code was sent to {pending.Email}.";
+            return RedirectToAction(nameof(VerifyOtp));
+        }
 
-            await _emailService.SendOtpEmailAsync(account.Email, account.FullName, account.EmailOtpCode!);
+        private PendingRegistrationData? GetPendingRegistration()
+        {
+            string? json = HttpContext.Session.GetString(PendingRegSessionKey);
+            return string.IsNullOrEmpty(json)
+                ? null
+                : JsonSerializer.Deserialize<PendingRegistrationData>(json);
+        }
 
-            TempData["InfoMessage"] = $"A new 6-digit OTP code was generated for {account.Email}.";
-            return RedirectToAction(nameof(VerifyOtp), new { id = account.Id });
+        private class PendingRegistrationData
+        {
+            public string IdNumber { get; set; } = string.Empty;
+            public string FullName { get; set; } = string.Empty;
+            public DateOnly Birthdate { get; set; }
+            public string Email { get; set; } = string.Empty;
+            public string PasswordHash { get; set; } = string.Empty;
+            public UserRole Role { get; set; }
+            public string? OrgOrPosition { get; set; }
+            public string? DepartmentOrOffice { get; set; }
+            public string? AdminInviteTokenUsed { get; set; }
+            public string EmailOtpCode { get; set; } = string.Empty;
+            public DateTime OtpExpiresAtUtc { get; set; }
         }
 
         // LOGIN (Show Form): GET /UserAccounts/Login
