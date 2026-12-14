@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
+using Venufied_APPDEV.Services;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Venufied_APPDEV.Controllers
@@ -10,10 +11,12 @@ namespace Venufied_APPDEV.Controllers
     public class  VenuesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly IEmailService _emailService;
 
-        public VenuesController(ApplicationDbContext context)
+        public VenuesController(ApplicationDbContext context, IEmailService emailService)
         {
             _context = context;
+            _emailService = emailService;
         }
 
         [AllowAnonymous]
@@ -93,7 +96,7 @@ namespace Venufied_APPDEV.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, Venue venue)
         {
-            if(id != venue.Id)
+            if (id != venue.Id)
             {
                 return NotFound();
             }
@@ -104,10 +107,16 @@ namespace Venufied_APPDEV.Controllers
             }
 
             var existingVenue = await _context.Venues.FindAsync(id);
-            if(existingVenue == null)
+            if (existingVenue == null)
             {
                 return NotFound();
             }
+
+            bool ratesChanged =
+                existingVenue.DayInitialFourHoursFee != venue.DayInitialFourHoursFee ||
+                existingVenue.DayExtensionHourlyRate != venue.DayExtensionHourlyRate ||
+                existingVenue.NightInitialFourHoursFee != venue.NightInitialFourHoursFee ||
+                existingVenue.NightExtensionHourlyRate != venue.NightExtensionHourlyRate;
 
             existingVenue.Name = venue.Name;
             existingVenue.Category = venue.Category;
@@ -123,6 +132,56 @@ namespace Venufied_APPDEV.Controllers
             existingVenue.UpdatedAtUtc = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+
+            // 2. If any rate changed, alert unique requesters with upcoming Pending/Approved bookings
+            if (ratesChanged)
+            {
+                var affectedUsers = await _context.Bookings
+                    .Include(b => b.UserAccount)
+                    .Where(b => b.VenueId == existingVenue.Id
+                        && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved)
+                        && b.StartDateTime >= DateTime.Now
+                        && b.UserAccount != null)
+                    .Select(b => b.UserAccount!)
+                    .ToListAsync();
+
+                var uniqueRequesters = affectedUsers
+                    .GroupBy(u => u.Id)
+                    .Select(g => g.First())
+                    .ToList();
+
+                if (uniqueRequesters.Any())
+                {
+                    try
+                    {
+                        foreach (var user in uniqueRequesters)
+                        {
+                            await _emailService.SendVenueRateChangeEmailAsync(
+                                user.Email,
+                                user.FullName,
+                                existingVenue.Name,
+                                existingVenue.DayInitialFourHoursFee,
+                                existingVenue.DayExtensionHourlyRate,
+                                existingVenue.NightInitialFourHoursFee,
+                                existingVenue.NightExtensionHourlyRate);
+                        }
+
+                        TempData["SuccessMessage"] = $"Venue updated and rate-change alert sent to {uniqueRequesters.Count} requester(s).";
+                    }
+                    catch
+                    {
+                        TempData["WarningMessage"] = "Venue rates updated, but one or more email alerts could not be sent.";
+                    }
+                }
+                else
+                {
+                    TempData["SuccessMessage"] = "Venue updated successfully.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = "Venue updated successfully.";
+            }
 
             return RedirectToAction(nameof(Index));
         }
