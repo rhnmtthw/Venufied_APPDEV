@@ -77,5 +77,91 @@ namespace Venufied_APPDEV.Services
 
             await smtpClient.SendMailAsync(mailMessage);
         }
+
+        public async Task SendBookingStatusEmailAsync(
+            string toEmail,
+            string fullName,
+            string eventTitle,
+            string venueName,
+            DateTime startDateTime,
+            DateTime endDateTime,
+            string status,
+            decimal? finalTotalFee,
+            string? famoRemarks)
+        {
+            bool isApproved = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
+            string badgeColor = isApproved ? "#198754" : "#dc3545";
+            string schedule = $"{startDateTime:MMM dd, yyyy hh:mm tt} - {endDateTime:hh:mm tt}";
+
+            string feeRow = isApproved && finalTotalFee.HasValue
+                ? $"<p><strong>Final Total Fee:</strong> &#8369;{finalTotalFee.Value:N2}</p>"
+                : string.Empty;
+
+            string remarksBlock = !string.IsNullOrWhiteSpace(famoRemarks)
+                ? $"""
+                  <div style="background: #f8f9fa; border-left: 4px solid #800000; padding: 10px 14px; margin: 14px 0;">
+                      <strong>FAMO Remarks:</strong><br />
+                      {WebUtility.HtmlEncode(famoRemarks)}
+                  </div>
+                  """
+                : string.Empty;
+
+            string subject = $"Venufied Booking {status}: {eventTitle}";
+            string body = $"""
+                <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h2 style="color: #800000; margin-top: 0;">Venufied Booking Update</h2>
+                    <p>Hi <strong>{WebUtility.HtmlEncode(fullName)}</strong>,</p>
+                    <p>Your venue reservation request has been updated by PUP FAMO:</p>
+                    <p>
+                        <strong>Status:</strong>
+                        <span style="display: inline-block; padding: 3px 10px; border-radius: 4px; color: #fff; background: {badgeColor}; font-weight: bold;">
+                            {WebUtility.HtmlEncode(status)}
+                        </span>
+                    </p>
+                    <p><strong>Event:</strong> {WebUtility.HtmlEncode(eventTitle)}</p>
+                    <p><strong>Venue:</strong> {WebUtility.HtmlEncode(venueName)}</p>
+                    <p><strong>Schedule:</strong> {schedule}</p>
+                    {feeRow}
+                    {remarksBlock}
+                    <p style="font-size: 12px; color: #666; margin-top: 20px;">
+                        Log in to Venufied to view your full booking details.
+                    </p>
+                </div>
+                """;
+
+            await SendHtmlEmailAsync(toEmail, subject, body);
+        }
+
+        public async Task SendVenueRateChangeEmailAsync(
+            string toEmail,
+            string fullName,
+            string venueName,
+            decimal dayInitialFee,
+            decimal dayExtensionRate,
+            decimal? nightInitialFee,
+            decimal? nightExtensionRate)
+        {
+            string nightRatesText = nightInitialFee.HasValue && nightExtensionRate.HasValue
+                ? $"&#8369;{nightInitialFee.Value:N2} (initial 4 hrs) / &#8369;{nightExtensionRate.Value:N2} per extension hr"
+                : "Not available for night rentals";
+
+            string subject = $"Venufied Venue Rate Update: {venueName}";
+            string body = $"""
+                <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h2 style="color: #800000; margin-top: 0;">PUP Venue Rate Update Notice</h2>
+                    <p>Hi <strong>{WebUtility.HtmlEncode(fullName)}</strong>,</p>
+                    <p>PUP FAMO has updated the rental rates for <strong>{WebUtility.HtmlEncode(venueName)}</strong>, which is linked to one or more of your upcoming reservations.</p>
+                    <div style="background: #f8f9fa; padding: 12px 16px; border-radius: 6px; margin: 14px 0;">
+                        <p style="margin: 4px 0;"><strong>Day Rate (8:00 AM - 5:00 PM):</strong> &#8369;{dayInitialFee:N2} (initial 4 hrs) / &#8369;{dayExtensionRate:N2} per extension hr</p>
+                        <p style="margin: 4px 0;"><strong>Night Rate (8:00 PM - 12:00 MN):</strong> {nightRatesText}</p>
+                    </div>
+                    <p style="font-size: 12px; color: #666; margin-top: 20px;">
+                        Please check your bookings in Venufied or coordinate with FAMO if you have questions about your upcoming schedule.
+                    </p>
+                </div>
+                """;
+
+            await SendHtmlEmailAsync(toEmail, subject, body);
+        }
     }
 }

@@ -15,12 +15,14 @@ namespace Venufied_APPDEV.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IBookingService _bookingService;
         private readonly IWebHostEnvironment _env;
+        private readonly IEmailService _emailService;
 
-        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env)
+        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService)
         {
             _context = context;
             _bookingService = bookingService;
             _env = env;
+            _emailService = emailService;
         }
 
         // READ LIST: GET /Bookings
@@ -243,7 +245,11 @@ namespace Venufied_APPDEV.Controllers
             bool waiveEnergyFee = false,
             string? famoRemarks = null)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -269,7 +275,33 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+            if (booking.UserAccount != null && booking.Venue != null)
+            {
+                try
+                {
+                    await _emailService.SendBookingStatusEmailAsync(
+                        booking.UserAccount.Email,
+                        booking.UserAccount.FullName,
+                        booking.EventTitle,
+                        booking.Venue.Name,
+                        booking.StartDateTime,
+                        booking.EndDateTime,
+                        booking.Status.ToString(),
+                        booking.FinalTotalFee,
+                        booking.FamoRemarks);
+
+                    TempData["SuccessMessage"] = $"Booking #{booking.Id} approved and email alert sent.";
+                }
+                catch
+                {
+                    TempData["WarningMessage"] = $"Booking #{booking.Id} approved, but the email alert could not be sent.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -279,7 +311,11 @@ namespace Venufied_APPDEV.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Reject(int id, string? famoRemarks)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -297,7 +333,33 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected.";
+            if (booking.UserAccount != null && booking.Venue != null)
+            {
+                try
+                {
+                    await _emailService.SendBookingStatusEmailAsync(
+                        booking.UserAccount.Email,
+                        booking.UserAccount.FullName,
+                        booking.EventTitle,
+                        booking.Venue.Name,
+                        booking.StartDateTime,
+                        booking.EndDateTime,
+                        booking.Status.ToString(),
+                        null,
+                        booking.FamoRemarks);
+
+                    TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected and email alert sent.";
+                }
+                catch
+                {
+                    TempData["WarningMessage"] = $"Booking #{booking.Id} rejected, but the email alert could not be sent.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
     }
