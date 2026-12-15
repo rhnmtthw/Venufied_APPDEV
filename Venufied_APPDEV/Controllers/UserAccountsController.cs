@@ -504,5 +504,150 @@ namespace Venufied_APPDEV.Controllers
             TempData["SuccessMessage"] = $"Deleted {account.FullName} ({account.IdNumber}) along with {deletedBookingsCount} booking(s).";
             return RedirectToAction(nameof(Index));
         }
+
+        // FORGOT PASSWORD (Show Form): GET /UserAccounts/ForgotPassword
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View();
+        }
+
+        // FORGOT PASSWORD (Generate & Email 6-Digit Reset OTP): POST /UserAccounts/ForgotPassword
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ForgotPassword(string email)
+        {
+            string cleanEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(cleanEmail))
+            {
+                ModelState.AddModelError(string.Empty, "Please enter your email address.");
+                return View();
+            }
+
+            var account = await _context.UserAccounts
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
+
+            if (account != null)
+            {
+                account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+                account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+
+                await _context.SaveChangesAsync();
+
+                await _emailService.SendPasswordResetOtpEmailAsync(
+                    account.Email,
+                    account.FullName,
+                    account.EmailOtpCode);
+            }
+
+            TempData["InfoMessage"] = "If an account exists for that email, we sent a 6-digit password reset code. It expires in 15 minutes.";
+            return RedirectToAction(nameof(ResetPassword), new { email = cleanEmail });
+        }
+
+        // RESET PASSWORD (Show Form): GET /UserAccounts/ResetPassword?email=...
+        [HttpGet]
+        public IActionResult ResetPassword(string? email)
+        {
+            ViewBag.Email = (email ?? string.Empty).Trim().ToLowerInvariant();
+            return View();
+        }
+
+        // RESET PASSWORD (Verify OTP & Save New Password): POST /UserAccounts/ResetPassword
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(
+            string email,
+            string otpCode,
+            string newPassword,
+            string confirmPassword)
+        {
+            string cleanEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
+            string cleanCode = (otpCode ?? string.Empty).Trim();
+            ViewBag.Email = cleanEmail;
+
+            if (string.IsNullOrWhiteSpace(cleanEmail))
+            {
+                ModelState.AddModelError(string.Empty, "Please enter your email address.");
+                return View();
+            }
+
+            if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
+            {
+                ModelState.AddModelError(string.Empty, "New password must be at least 6 characters long.");
+                return View();
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                ModelState.AddModelError(string.Empty, "New password and confirmation password do not match.");
+                return View();
+            }
+
+            var account = await _context.UserAccounts
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
+
+            if (account == null ||
+                string.IsNullOrWhiteSpace(account.EmailOtpCode) ||
+                account.OtpExpiresAtUtc == null)
+            {
+                ModelState.AddModelError(string.Empty, "Invalid email or password reset code.");
+                return View();
+            }
+
+            if (DateTime.UtcNow > account.OtpExpiresAtUtc.Value)
+            {
+                ModelState.AddModelError(string.Empty, "This reset code has expired. Please click Resend Code.");
+                return View();
+            }
+
+            if (!string.Equals(account.EmailOtpCode, cleanCode, StringComparison.Ordinal))
+            {
+                ModelState.AddModelError(string.Empty, "Invalid 6-digit password reset code.");
+                return View();
+            }
+
+            account.PasswordHash = HashPassword(newPassword);
+            account.EmailOtpCode = null;
+            account.OtpExpiresAtUtc = null;
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Password reset successfully! You can now log in with your new password.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        // RESEND RESET OTP: POST /UserAccounts/ResendResetOtp
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResendResetOtp(string email)
+        {
+            string cleanEmail = (email ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (string.IsNullOrWhiteSpace(cleanEmail))
+            {
+                TempData["WarningMessage"] = "Please enter your email address first.";
+                return RedirectToAction(nameof(ForgotPassword));
+            }
+
+            var account = await _context.UserAccounts
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == cleanEmail);
+
+            if (account != null)
+            {
+                account.EmailOtpCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+                account.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(15);
+
+                await _context.SaveChangesAsync();
+
+                await _emailService.SendPasswordResetOtpEmailAsync(
+                    account.Email,
+                    account.FullName,
+                    account.EmailOtpCode);
+            }
+
+            TempData["InfoMessage"] = "If an account exists for that email, a new 6-digit reset code was sent. It expires in 15 minutes.";
+            return RedirectToAction(nameof(ResetPassword), new { email = cleanEmail });
+        }
     }
 }

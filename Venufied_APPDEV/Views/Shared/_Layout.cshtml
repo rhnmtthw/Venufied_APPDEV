@@ -26,7 +26,6 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
-                        <!-- Inside your navbar <ul class="navbar-nav flex-grow-1"> -->
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-controller="Venues" asp-action="Index">Venues</a>
                         </li>
@@ -42,33 +41,53 @@
                                 <a class="nav-link text-dark" asp-controller="UserAccounts" asp-action="Index">Accounts</a>
                             </li>
                         }
+                    </ul>
 
-                        <!-- Right side of navbar (Login / Logout) -->
-                        <ul class="navbar-nav ms-auto">
-                            @if (User.Identity?.IsAuthenticated == true)
-                            {
-                                <li class="nav-item d-flex align-items-center me-2">
-                                    <span class="badge bg-secondary">@User.Identity.Name</span>
-                                </li>
-                                <li class="nav-item">
-                                    <form asp-controller="UserAccounts" asp-action="Logout" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Logout</button>
-                                    </form>
-                                </li>
-                            }
-                            else
-                            {
-                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Login">Login</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Register">Register</a></li>
-                            }
-                        </ul>
+                    <!-- Right side of navbar (Notifications + Login / Logout) -->
+                    <ul class="navbar-nav ms-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <!-- Notification Bell Dropdown -->
+                            <li class="nav-item dropdown me-3">
+                                <a class="nav-link position-relative" href="#" id="notifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                                    &#128276;
+                                    <span id="notifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
+                                        0
+                                    </span>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end shadow-sm p-0" aria-labelledby="notifDropdown" style="width: 340px; max-height: 420px; overflow-y: auto;">
+                                    <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                                        <strong class="small">Notifications</strong>
+                                        <button type="button" id="markAllReadBtn" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+                                    </div>
+                                    <div id="notifList" class="list-group list-group-flush">
+                                        <div class="p-3 text-center text-muted small">Loading...</div>
+                                    </div>
+                                </div>
+                            </li>
+
+                            <li class="nav-item d-flex align-items-center me-2">
+                                <span class="badge bg-secondary">@User.Identity.Name</span>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="UserAccounts" asp-action="Logout" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Logout</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Login">Login</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Register">Register</a></li>
+                        }
                     </ul>
                 </div>
             </div>
         </nav>
     </header>
+
     <div class="container">
-    <main role="main" class="pb-3">
+        <main role="main" class="pb-3">
             @if (TempData["SuccessMessage"] != null)
             {
                 <div class="alert alert-success">@TempData["SuccessMessage"]</div>
@@ -89,12 +108,12 @@
         </main>
     </div>
 
-
     <footer class="border-top footer text-muted">
         <div class="container">
             &copy; 2026 - Venufied_APPDEV - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>

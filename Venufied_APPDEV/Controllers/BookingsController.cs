@@ -15,17 +15,20 @@ namespace Venufied_APPDEV.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IBookingService _bookingService;
         private readonly IWebHostEnvironment _env;
+        private readonly IEmailService _emailService;
 
-        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env)
+        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService)
         {
             _context = context;
             _bookingService = bookingService;
             _env = env;
+            _emailService = emailService;
         }
 
-        // READ LIST: GET /Bookings
+        // READ (My Bookings + Search & Status Filter + FAMO Quick Stats)
+        // GET /Bookings?searchTerm=...&status=Pending
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchTerm, BookingStatus? status)
         {
             var query = _context.Bookings
                 .Include(b => b.Venue)
@@ -43,9 +46,44 @@ namespace Venufied_APPDEV.Controllers
                 query = query.Where(b => b.UserAccountId == currentUserId);
             }
 
+            if (status.HasValue)
+            {
+                query = query.Where(b => b.Status == status.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = searchTerm.Trim();
+                query = query.Where(b =>
+                    b.EventTitle.Contains(term) ||
+                    b.RequestingPartyOrOrg.Contains(term) ||
+                    (b.Venue != null && b.Venue.Name.Contains(term)) ||
+                    (b.UserAccount != null && b.UserAccount.FullName.Contains(term)));
+            }
+
             var bookings = await query
-                .OrderByDescending(b => b.CreatedAtUtc)
+                .OrderByDescending(b => b.Id)
                 .ToListAsync();
+
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.PendingCount = await _context.Bookings
+                    .CountAsync(b => b.Status == BookingStatus.Pending);
+
+                ViewBag.ApprovedCount = await _context.Bookings
+                    .CountAsync(b => b.Status == BookingStatus.Approved);
+
+                ViewBag.FlaggedWarningsCount = await _context.Bookings
+                    .CountAsync(b =>
+                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved) &&
+                        (b.HasScheduleConflictWarning || b.HasCapacityWarning));
+
+                ViewBag.RentableVenuesCount = await _context.Venues
+                    .CountAsync(v => v.IsRentable);
+            }
+
+            ViewData["SearchTerm"] = searchTerm;
+            ViewData["SelectedStatus"] = status;
 
             return View(bookings);
         }
@@ -98,6 +136,33 @@ namespace Venufied_APPDEV.Controllers
                 .ToListAsync();
 
             ViewBag.VenueId = new SelectList(rentableVenues, "Id", "Name", selectedVenueId);
+        }
+
+        // LIVE FEE PREVIEW (JSON): GET /Bookings/PreviewFee?venueId=2&start=...&end=...
+        [HttpGet]
+        public async Task<IActionResult> PreviewFee(int venueId, DateTime start, DateTime end)
+        {
+            var venue = await _context.Venues
+                .FirstOrDefaultAsync(v => v.Id == venueId && v.IsRentable);
+
+            if (venue == null)
+            {
+                return Json(new
+                {
+                    isValid = false,
+                    estimatedFee = 0m,
+                    errorMessage = "Please select a valid, rentable PUP venue."
+                });
+            }
+
+            var feeResult = _bookingService.CalculateEstimatedVenueFee(venue, start, end);
+    
+            return Json(new
+            {
+                isValid = feeResult.IsValid,
+                estimatedFee = feeResult.EstimatedFee,
+                errorMessage = feeResult.ErrorMessage
+            });
         }
 
         // CREATE (Save Booking + PDF Upload): POST /Bookings/Create
@@ -186,6 +251,28 @@ namespace Venufied_APPDEV.Controllers
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
+            // Notify all FAMO Admins about the new booking request
+            var adminIds = await _context.UserAccounts
+                .Where(u => u.Role == UserRole.Admin)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = adminId,
+                    Title = "New Booking Request",
+                    Message = $"{booking.RequestingPartyOrOrg} requested {venue!.Name} for \"{booking.EventTitle}\" on {booking.StartDateTime:MMM dd, yyyy}.",
+                    LinkUrl = $"/Bookings/Details/{booking.Id}"
+                });
+            }
+
+            if (adminIds.Count > 0)
+            {
+                await _context.SaveChangesAsync();
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -243,7 +330,11 @@ namespace Venufied_APPDEV.Controllers
             bool waiveEnergyFee = false,
             string? famoRemarks = null)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -267,9 +358,44 @@ namespace Venufied_APPDEV.Controllers
             booking.Status = BookingStatus.Approved;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
+            // Drop an in-app notification into the requester's mailbox
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Approved",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was approved. Final fee: ₱{booking.FinalTotalFee:N2}.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+            if (booking.UserAccount != null && booking.Venue != null)
+            {
+                try
+                {
+                    await _emailService.SendBookingStatusEmailAsync(
+                        booking.UserAccount.Email,
+                        booking.UserAccount.FullName,
+                        booking.EventTitle,
+                        booking.Venue.Name,
+                        booking.StartDateTime,
+                        booking.EndDateTime,
+                        booking.Status.ToString(),
+                        booking.FinalTotalFee,
+                        booking.FamoRemarks);
+
+                    TempData["SuccessMessage"] = $"Booking #{booking.Id} approved and email alert sent.";
+                }
+                catch
+                {
+                    TempData["WarningMessage"] = $"Booking #{booking.Id} approved, but the email alert could not be sent.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -279,7 +405,11 @@ namespace Venufied_APPDEV.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Reject(int id, string? famoRemarks)
         {
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -295,9 +425,44 @@ namespace Venufied_APPDEV.Controllers
             booking.FamoRemarks = famoRemarks.Trim();
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
+            // Drop an in-app notification into the requester's mailbox
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Rejected",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was rejected. Remarks: {booking.FamoRemarks}",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected.";
+            if (booking.UserAccount != null && booking.Venue != null)
+            {
+                try
+                {
+                    await _emailService.SendBookingStatusEmailAsync(
+                        booking.UserAccount.Email,
+                        booking.UserAccount.FullName,
+                        booking.EventTitle,
+                        booking.Venue.Name,
+                        booking.StartDateTime,
+                        booking.EndDateTime,
+                        booking.Status.ToString(),
+                        null,
+                        booking.FamoRemarks);
+
+                    TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected and email alert sent.";
+                }
+                catch
+                {
+                    TempData["WarningMessage"] = $"Booking #{booking.Id} rejected, but the email alert could not be sent.";
+                }
+            }
+            else
+            {
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected.";
+            }
+
             return RedirectToAction(nameof(Index));
         }
     }

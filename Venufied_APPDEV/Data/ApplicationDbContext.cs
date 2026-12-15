@@ -14,6 +14,7 @@ namespace Venufied_APPDEV.Data
         public DbSet<Venue> Venues => Set<Venue>();
         public DbSet<Booking> Bookings => Set<Booking>();
         public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
+        public DbSet<Notification> Notifications => Set<Notification>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -44,6 +45,12 @@ namespace Venufied_APPDEV.Data
                 .WithMany()
                 .HasForeignKey(c => c.VenueId)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.UserAccount)
+                .WithMany()
+                .HasForeignKey(n => n.UserAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

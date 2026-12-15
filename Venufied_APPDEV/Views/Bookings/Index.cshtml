@@ -1,6 +1,8 @@
 ﻿@model IEnumerable<Venufied_APPDEV.Models.Booking>
+@using Venufied_APPDEV.Models
 @{
     ViewData["Title"] = "Bookings";
+    var selectedStatus = ViewData["SelectedStatus"] as BookingStatus?;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -8,9 +10,75 @@
     <a asp-action="Create" class="btn btn-primary">+ Book a Venue</a>
 </div>
 
+<!-- 1. FAMO Admin Quick Stats Banner (only shown for Admins) -->
+@if (User.IsInRole("Admin"))
+{
+    <div class="row g-3 mb-3">
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted text-uppercase fw-bold">Pending Requests</small>
+                    <h3 class="mb-0 text-warning">@(ViewBag.PendingCount ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted text-uppercase fw-bold">Approved Bookings</small>
+                    <h3 class="mb-0 text-success">@(ViewBag.ApprovedCount ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-danger shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted text-uppercase fw-bold">Flagged Warnings</small>
+                    <h3 class="mb-0 text-danger">@(ViewBag.FlaggedWarningsCount ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted text-uppercase fw-bold">Rentable Venues</small>
+                    <h3 class="mb-0 text-primary">@(ViewBag.RentableVenuesCount ?? 0)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- 2. Search & Status Filter Bar -->
+<form asp-action="Index" method="get" class="row g-2 align-items-center mb-3 p-3 bg-light border rounded">
+    <div class="col-md-5">
+        <input type="text"
+               name="searchTerm"
+               value="@ViewData["SearchTerm"]"
+               class="form-control"
+               placeholder="Search event, org, venue, or requester..." />
+    </div>
+
+    <div class="col-md-4">
+        <select name="status" class="form-select">
+            <option value="">All Statuses</option>
+            @foreach (BookingStatus s in Enum.GetValues(typeof(BookingStatus)))
+            {
+                <option value="@s" selected="@(selectedStatus == s)">@s</option>
+            }
+        </select>
+    </div>
+
+    <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary w-100">Filter</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+    </div>
+</form>
+
+<!-- 3. Bookings Table -->
 @if (!Model.Any())
 {
-    <div class="alert alert-light border">No bookings yet. Click <strong>+ Book a Venue</strong> to test your first reservation!</div>
+    <div class="alert alert-light border">No matching bookings found.</div>
 }
 else
 {
@@ -32,6 +100,7 @@ else
                 <tr>
                     <td>
                         <strong>@b.EventTitle</strong><br />
+                        <small class="text-muted">@b.RequestingPartyOrOrg</small><br />
                         @if (b.HasScheduleConflictWarning)
                         {
                             <span class="badge bg-warning text-dark">Conflict</span>

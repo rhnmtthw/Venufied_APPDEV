@@ -70,6 +70,13 @@
                 <label class="form-label">Signed Endorsement & Undertaking (PDF)</label>
                 <input type="file" name="endorsementPdf" accept=".pdf" class="form-control" required />
             </div>
+
+            <!-- Live PUP Fee Preview Box -->
+            <div class="col-12">
+                <div id="feePreviewBox" class="alert alert-light border mb-0">
+                    Select a venue, start time, and end time to preview the estimated PUP fee.
+                </div>
+            </div>
         </div>
 
         <div class="d-flex gap-2">
@@ -78,3 +85,64 @@
         </div>
     </form>
 </div>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const venueSelect = document.getElementById('VenueId');
+        const startInput = document.getElementById('StartDateTime');
+        const endInput = document.getElementById('EndDateTime');
+        const previewBox = document.getElementById('feePreviewBox');
+
+        if (!venueSelect || !startInput || !endInput || !previewBox) return;
+
+        async function updateFeePreview() {
+            const venueEl = document.getElementById('VenueId');
+            const startEl = document.getElementById('StartDateTime');
+            const endEl = document.getElementById('EndDateTime');
+            const boxEl = document.getElementById('feePreviewBox');
+
+            // Tell Visual Studio's checker these are definitely a dropdown, two inputs, and a box
+            if (!(venueEl instanceof HTMLSelectElement) ||
+                !(startEl instanceof HTMLInputElement) ||
+                !(endEl instanceof HTMLInputElement) ||
+                !(boxEl instanceof HTMLElement)) {
+                return;
+            }
+
+            const venueId = venueEl.value;
+            const startVal = startEl.value;
+            const endVal = endEl.value;
+
+            if (!venueId || !startVal || !endVal) {
+                boxEl.className = 'alert alert-light border mb-0';
+                boxEl.textContent = 'Select a venue, start time, and end time to preview the estimated PUP fee.';
+                return;
+            }
+
+            try {
+                const url = `/Bookings/PreviewFee?venueId=${encodeURIComponent(venueId)}&start=${encodeURIComponent(startVal)}&end=${encodeURIComponent(endVal)}`;
+                const response = await fetch(url);
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                if (data.isValid) {
+                    const formattedFee = Number(data.estimatedFee).toLocaleString('en-PH', {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2
+                    });
+                    boxEl.className = 'alert alert-info mb-0';
+                    boxEl.innerHTML = `<strong>Estimated Venue Fee:</strong> ₱${formattedFee}`;
+                } else {
+                    boxEl.className = 'alert alert-warning mb-0';
+                    boxEl.textContent = data.errorMessage || 'Unable to calculate fee for this schedule.';
+                }
+            } catch (err) {
+                console.error('Fee preview failed:', err);
+            }
+        }
+
+        venueSelect.addEventListener('change', updateFeePreview);
+        startInput.addEventListener('change', updateFeePreview);
+        endInput.addEventListener('change', updateFeePreview);
+    });
+</script>
