@@ -25,9 +25,10 @@ namespace Venufied_APPDEV.Controllers
             _emailService = emailService;
         }
 
-        // READ LIST: GET /Bookings
+        // READ (My Bookings + Search & Status Filter + FAMO Quick Stats)
+        // GET /Bookings?searchTerm=...&status=Pending
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchTerm, BookingStatus? status)
         {
             var query = _context.Bookings
                 .Include(b => b.Venue)
@@ -45,9 +46,44 @@ namespace Venufied_APPDEV.Controllers
                 query = query.Where(b => b.UserAccountId == currentUserId);
             }
 
+            if (status.HasValue)
+            {
+                query = query.Where(b => b.Status == status.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = searchTerm.Trim();
+                query = query.Where(b =>
+                    b.EventTitle.Contains(term) ||
+                    b.RequestingPartyOrOrg.Contains(term) ||
+                    (b.Venue != null && b.Venue.Name.Contains(term)) ||
+                    (b.UserAccount != null && b.UserAccount.FullName.Contains(term)));
+            }
+
             var bookings = await query
-                .OrderByDescending(b => b.CreatedAtUtc)
+                .OrderByDescending(b => b.Id)
                 .ToListAsync();
+
+            if (User.IsInRole("Admin"))
+            {
+                ViewBag.PendingCount = await _context.Bookings
+                    .CountAsync(b => b.Status == BookingStatus.Pending);
+
+                ViewBag.ApprovedCount = await _context.Bookings
+                    .CountAsync(b => b.Status == BookingStatus.Approved);
+
+                ViewBag.FlaggedWarningsCount = await _context.Bookings
+                    .CountAsync(b =>
+                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved) &&
+                        (b.HasScheduleConflictWarning || b.HasCapacityWarning));
+
+                ViewBag.RentableVenuesCount = await _context.Venues
+                    .CountAsync(v => v.IsRentable);
+            }
+
+            ViewData["SearchTerm"] = searchTerm;
+            ViewData["SelectedStatus"] = status;
 
             return View(bookings);
         }
@@ -100,6 +136,33 @@ namespace Venufied_APPDEV.Controllers
                 .ToListAsync();
 
             ViewBag.VenueId = new SelectList(rentableVenues, "Id", "Name", selectedVenueId);
+        }
+
+        // LIVE FEE PREVIEW (JSON): GET /Bookings/PreviewFee?venueId=2&start=...&end=...
+        [HttpGet]
+        public async Task<IActionResult> PreviewFee(int venueId, DateTime start, DateTime end)
+        {
+            var venue = await _context.Venues
+                .FirstOrDefaultAsync(v => v.Id == venueId && v.IsRentable);
+
+            if (venue == null)
+            {
+                return Json(new
+                {
+                    isValid = false,
+                    estimatedFee = 0m,
+                    errorMessage = "Please select a valid, rentable PUP venue."
+                });
+            }
+
+            var feeResult = _bookingService.CalculateEstimatedVenueFee(venue, start, end);
+    
+            return Json(new
+            {
+                isValid = feeResult.IsValid,
+                estimatedFee = feeResult.EstimatedFee,
+                errorMessage = feeResult.ErrorMessage
+            });
         }
 
         // CREATE (Save Booking + PDF Upload): POST /Bookings/Create

@@ -19,13 +19,44 @@ namespace Venufied_APPDEV.Controllers
             _emailService = emailService;
         }
 
+        // READ (With Search & Filter): GET /Venues?searchTerm=...&category=...&rentableOnly=true
+        [HttpGet]
         [AllowAnonymous]
-        // READ: Get /Venues
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? searchTerm, string? category, bool? rentableOnly)
         {
-            var venues = await _context.Venues
+            var query = _context.Venues.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = searchTerm.Trim();
+                query = query.Where(v =>
+                    v.Name.Contains(term) ||
+                    v.Location.Contains(term));
+            }
+
+            if (!string.IsNullOrWhiteSpace(category))
+            {
+                query = query.Where(v => v.Category == category);
+            }
+
+            if (rentableOnly == true)
+            {
+                query = query.Where(v => v.IsRentable);
+            }
+
+            var venues = await query
                 .OrderBy(v => v.Name)
                 .ToListAsync();
+
+            ViewBag.Categories = await _context.Venues
+                .Select(v => v.Category)
+                .Distinct()
+                .OrderBy(c => c)
+                .ToListAsync();
+
+            ViewData["SearchTerm"] = searchTerm;
+            ViewData["SelectedCategory"] = category;
+            ViewData["RentableOnly"] = rentableOnly ?? false;
 
             return View(venues);
         }
