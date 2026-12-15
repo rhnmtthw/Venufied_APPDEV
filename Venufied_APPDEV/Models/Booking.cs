@@ -5,9 +5,16 @@ namespace Venufied_APPDEV.Models
 {
     public enum NatureOfActivity
     {
-        AdministrativeOrNonPupian = 1,
+        [Display(Name = "Administrative Office")]
+        AdministrativeOffice = 1,
+
+        [Display(Name = "Subject / Academic Program Requirement")]
         AcademicRequirement = 2,
+
+        [Display(Name = "Student Org Non-Academic Activity")]
         StudentOrgNonAcademic = 3,
+
+        [Display(Name = "Research / Extension Activity")]
         ResearchOrExtension = 4
     }
 
