@@ -152,6 +152,19 @@ namespace Venufied_APPDEV.Controllers
 
                 if (uniqueRequesters.Any())
                 {
+                    foreach (var user in uniqueRequesters)
+                    {
+                        _context.Notifications.Add(new Notification
+                        {
+                            UserAccountId = user.Id,
+                            Title = "Venue Rates Updated",
+                            Message = $"Rental rates for {existingVenue.Name} were updated by FAMO. Please check your upcoming booking details.",
+                            LinkUrl = "/Bookings/Index"
+                        });
+                    }
+
+                    await _context.SaveChangesAsync();
+
                     try
                     {
                         foreach (var user in uniqueRequesters)
