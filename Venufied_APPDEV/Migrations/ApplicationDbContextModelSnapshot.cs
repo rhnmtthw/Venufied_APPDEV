@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205053651_InitialCreate";
+    public override string LastMigrationId => "20261215080545_AddNotificationsTable";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -173,6 +173,44 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CalendarEvents");
             });
 
+        modelBuilder.Entity("Venufied_APPDEV.Models.Notification", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("IsRead")
+                    .HasColumnType("bit");
+
+                b.Property<string>("LinkUrl")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<int>("UserAccountId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserAccountId");
+
+                b.ToTable("Notifications");
+            });
+
         modelBuilder.Entity("Venufied_APPDEV.Models.UserAccount", b =>
             {
                 var id = b.Property<int>("Id")
@@ -326,6 +364,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("Venue");
+            });
+
+        modelBuilder.Entity("Venufied_APPDEV.Models.Notification", b =>
+            {
+                b.HasOne("Venufied_APPDEV.Models.UserAccount", "UserAccount")
+                    .WithMany()
+                    .HasForeignKey("UserAccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("UserAccount");
             });
 
         modelBuilder.Entity("Venufied_APPDEV.Models.UserAccount", b =>
