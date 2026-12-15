@@ -188,6 +188,28 @@ namespace Venufied_APPDEV.Controllers
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
+            // Notify all FAMO Admins about the new booking request
+            var adminIds = await _context.UserAccounts
+                .Where(u => u.Role == UserRole.Admin)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = adminId,
+                    Title = "New Booking Request",
+                    Message = $"{booking.RequestingPartyOrOrg} requested {venue!.Name} for \"{booking.EventTitle}\" on {booking.StartDateTime:MMM dd, yyyy}.",
+                    LinkUrl = $"/Bookings/Details/{booking.Id}"
+                });
+            }
+
+            if (adminIds.Count > 0)
+            {
+                await _context.SaveChangesAsync();
+            }
+
             return RedirectToAction(nameof(Index));
         }
 
@@ -273,6 +295,15 @@ namespace Venufied_APPDEV.Controllers
             booking.Status = BookingStatus.Approved;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
+            // Drop an in-app notification into the requester's mailbox
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Approved",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was approved. Final fee: ₱{booking.FinalTotalFee:N2}.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
             await _context.SaveChangesAsync();
 
             if (booking.UserAccount != null && booking.Venue != null)
@@ -330,6 +361,15 @@ namespace Venufied_APPDEV.Controllers
             booking.Status = BookingStatus.Rejected;
             booking.FamoRemarks = famoRemarks.Trim();
             booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // Drop an in-app notification into the requester's mailbox
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Rejected",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was rejected. Remarks: {booking.FamoRemarks}",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
 
             await _context.SaveChangesAsync();
 
