@@ -191,8 +191,10 @@ namespace Venufied_APPDEV.Controllers
             foreach (var v in venues)
             {
                 string status = v.IsRentable ? "Rentable" : "Not Rentable";
+                string amenity = string.IsNullOrWhiteSpace(v.Amenity) ? "Not specified" : v.Amenity;
                 string guidelines = string.IsNullOrWhiteSpace(v.Guidelines) ? "None" : v.Guidelines;
-                sb.AppendLine($"- {v.Name} ({v.Category}) | Status: {status} | Day 4hr: PHP {v.DayInitialFourHoursFee:N2} (+PHP {v.DayExtensionHourlyRate:N2}/hr) | Night 4hr: PHP {v.NightInitialFourHoursFee:N2} (+PHP {v.NightExtensionHourlyRate:N2}/hr) | Guidelines: {guidelines}");
+
+                sb.AppendLine($"- {v.Name} ({v.Category}) | Location: {v.Location} | Capacity: {v.Capacity} pax | Amenity: {amenity} | Status: {status} | Day 4hr: PHP {v.DayInitialFourHoursFee:N2} (+PHP {v.DayExtensionHourlyRate:N2}/hr) | Night 4hr: PHP {v.NightInitialFourHoursFee:N2} (+PHP {v.NightExtensionHourlyRate:N2}/hr) | Guidelines: {guidelines}");
             }
 
             sb.AppendLine();
