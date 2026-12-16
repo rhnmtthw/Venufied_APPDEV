@@ -58,68 +58,106 @@ namespace Venufied_APPDEV.Controllers
                 string liveSnapshot = await BuildLiveCampusSnapshotAsync();
                 string systemPrompt = BuildSystemInstruction(liveSnapshot);
 
-                // 2. Build the JSON package in the exact shape Google's Gemini REST API expects
-                var payload = new
+                // 2. Try primary model first; if Google returns 503/429, automatically fall back
+                string[] modelsToTry = new[] { model, "gemini-2.5-flash-lite" }
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                string? responseJson = null;
+
+                foreach (string currentModel in modelsToTry)
                 {
-                    system_instruction = new
+                    object generationConfig = currentModel.StartsWith("gemini-3", StringComparison.OrdinalIgnoreCase)
+                        ? new { maxOutputTokens = 2048, thinkingConfig = new { thinkingLevel = "MINIMAL" } }
+                        : new { maxOutputTokens = 2048 };
+
+                    var payload = new
                     {
-                        parts = new[] { new { text = systemPrompt } }
-                    },
-                    contents = new[]
-                    {
-                        new
+                        system_instruction = new
                         {
-                            role = "user",
-                            parts = new[] { new { text = request.Message.Trim() } }
-                        }
+                            parts = new[] { new { text = systemPrompt } }
+                        },
+                        contents = new[]
+                        {
+                            new
+                            {
+                                role = "user",
+                                parts = new[] { new { text = request.Message.Trim() } }
+                            }
+                        },
+                        generationConfig
+                    };
+
+                    string endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{currentModel}:generateContent";
+
+                    using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
+                    httpRequest.Headers.Add("x-goog-api-key", apiKey);
+                    httpRequest.Content = new StringContent(
+                        JsonSerializer.Serialize(payload),
+                        Encoding.UTF8,
+                        "application/json");
+
+                    using var httpResponse = await _httpClient.SendAsync(httpRequest);
+                    string body = await httpResponse.Content.ReadAsStringAsync();
+
+                    if (httpResponse.IsSuccessStatusCode)
+                    {
+                        responseJson = body;
+                        break; // Success! Stop looping.
                     }
-                };
 
-                string endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+                    int statusCode = (int)httpResponse.StatusCode;
+                    if (statusCode == 503 || statusCode == 429)
+                    {
+                        continue; // Busy or rate-limited — automatically try the backup model
+                    }
 
-                using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
-                httpRequest.Headers.Add("x-goog-api-key", apiKey);
-                httpRequest.Content = new StringContent(
-                    JsonSerializer.Serialize(payload),
-                    Encoding.UTF8,
-                    "application/json");
+                    break; // Other error (e.g., bad key) — no need to retry
+                }
 
-                // 3. Send the request to Gemini and wait for the response
-                using var httpResponse = await _httpClient.SendAsync(httpRequest);
-                string responseJson = await httpResponse.Content.ReadAsStringAsync();
-
-                if (!httpResponse.IsSuccessStatusCode)
+                if (string.IsNullOrWhiteSpace(responseJson))
                 {
                     return Json(new
                     {
-                        reply = "Sorry, the AI assistant couldn't reach Gemini right now. Please try again in a moment."
+                        reply = "Gemini is experiencing high traffic right now. Please wait a few seconds and ask again!"
                     });
                 }
 
-                // 4. Unpack the text reply from candidates[0].content.parts[0].text
+                // 3. Unpack ALL text parts from candidates[0].content.parts
                 using var doc = JsonDocument.Parse(responseJson);
-                string? aiReply = null;
+                var replyBuilder = new StringBuilder();
 
                 if (doc.RootElement.TryGetProperty("candidates", out var candidates)
                     && candidates.GetArrayLength() > 0
                     && candidates[0].TryGetProperty("content", out var content)
-                    && content.TryGetProperty("parts", out var parts)
-                    && parts.GetArrayLength() > 0
-                    && parts[0].TryGetProperty("text", out var textElement))
+                    && content.TryGetProperty("parts", out var parts))
                 {
-                    aiReply = textElement.GetString();
+                    foreach (var part in parts.EnumerateArray())
+                    {
+                        if (part.TryGetProperty("thought", out var isThought)
+                            && isThought.ValueKind == JsonValueKind.True)
+                        {
+                            continue;
+                        }
+
+                        if (part.TryGetProperty("text", out var textElement))
+                        {
+                            replyBuilder.Append(textElement.GetString());
+                        }
+                    }
                 }
+
+                string aiReply = replyBuilder.ToString().Trim();
 
                 return Json(new
                 {
                     reply = string.IsNullOrWhiteSpace(aiReply)
                         ? "I couldn't generate a response for that. Please try rephrasing your question."
-                        : aiReply.Trim()
+                        : aiReply
                 });
             }
             catch
             {
-                // Fallback if Wi-Fi drops, Gemini times out, or any unexpected error occurs
                 return Json(new
                 {
                     reply = "The AI assistant is temporarily unavailable. You can still browse /Venues or /CalendarEvents directly!"
@@ -139,7 +177,8 @@ namespace Venufied_APPDEV.Controllers
                 - Nighttime window: 8:00 PM to 12:00 MN (only available for venues that have Night rates).
                 - Only venues marked "Rentable" can be reserved.
                 - You are READ-ONLY: you cannot create, approve, reject, or cancel bookings. Direct users to /Bookings/Create to submit a request.
-                - Never invent venue rates, guidelines, or schedules that are not in the live snapshot below. If asked about dates beyond the next 30 days, politely explain you can only check live schedules for the next 30 days.
+                - STRICT 30-DAY SCHEDULE LIMIT: You ONLY have live booking and holiday data up to the exact "LIVE SCHEDULE COVERAGE WINDOW" end date shown below. If a user asks whether a venue is free or available on ANY date AFTER that end date, you MUST NOT say it is available or has no bookings—politely state that you can only check live schedules up to that end date and direct them to /CalendarEvents to check later dates.
+                - Use plain text only. Do NOT use Markdown symbols like ** or *. Use a dash (-) or bullet (•) for lists instead.
                 - Keep answers concise, friendly, and clear (2-4 short sentences or a brief bullet list).
 
                 LIVE CAMPUS SNAPSHOT:
@@ -185,6 +224,7 @@ namespace Venufied_APPDEV.Controllers
 
             var sb = new StringBuilder();
             sb.AppendLine($"CURRENT SERVER DATE & TIME: {now:dddd, MMMM dd, yyyy hh:mm tt}");
+            sb.AppendLine($"LIVE SCHEDULE COVERAGE WINDOW: {now:MMMM dd, yyyy} to {thirtyDaysFromNow:MMMM dd, yyyy} ONLY (NO booking or holiday data exists here for any date after {thirtyDaysFromNow:MMMM dd, yyyy}).");
             sb.AppendLine();
 
             sb.AppendLine("=== 1. OFFICIAL PUP VENUES ===");
