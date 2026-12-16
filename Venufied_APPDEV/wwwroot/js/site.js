@@ -78,3 +78,81 @@ document.addEventListener('DOMContentLoaded', function () {
 
     loadNotifications();
 });
+
+// --- Venufied AI Chatbot Widget (Playground Test UI) ---
+document.addEventListener('DOMContentLoaded', function () {
+    const toggleBtn = document.getElementById('chatToggleBtn');
+    const closeBtn = document.getElementById('chatCloseBtn');
+    const chatBox = document.getElementById('chatBox');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const chatSendBtn = document.getElementById('chatSendBtn');
+    const chatMessages = document.getElementById('chatMessages');
+
+    if (!toggleBtn || !closeBtn || !chatBox || !chatForm || !chatInput || !chatSendBtn || !chatMessages) {
+        return;
+    }
+
+    function appendMessage(text, isUser) {
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+            ? 'p-2 mb-2 rounded text-white ms-4'
+            : 'p-2 mb-2 rounded bg-white border me-4';
+
+        if (isUser) {
+            bubble.style.backgroundColor = '#800000';
+        }
+
+        // Using textContent keeps user/AI text safe and preserves line breaks
+        bubble.style.whiteSpace = 'pre-wrap';
+        bubble.textContent = text;
+        chatMessages.appendChild(bubble);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return bubble;
+    }
+
+    // Open / close the chat window
+    toggleBtn.addEventListener('click', function () {
+        chatBox.classList.toggle('d-none');
+        if (!chatBox.classList.contains('d-none')) {
+            chatInput.focus();
+        }
+    });
+
+    closeBtn.addEventListener('click', function () {
+        chatBox.classList.add('d-none');
+    });
+
+    // Send question to POST /Chat/Ask
+    chatForm.addEventListener('submit', async function (e) {
+        e.preventDefault(); // Stop the page from reloading
+
+        const message = chatInput.value.trim();
+        if (!message) return;
+
+        appendMessage(message, true);
+        chatInput.value = '';
+        chatInput.disabled = true;
+        chatSendBtn.disabled = true;
+
+        const typingBubble = appendMessage('Thinking...', false);
+
+        try {
+            const res = await fetch('/Chat/Ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await res.json();
+            typingBubble.textContent = data.reply || 'No reply received.';
+        } catch (err) {
+            typingBubble.textContent = 'Could not reach the server. Please try again.';
+        } finally {
+            chatInput.disabled = false;
+            chatSendBtn.disabled = false;
+            chatInput.focus();
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    });
+});

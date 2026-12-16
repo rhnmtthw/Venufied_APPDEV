@@ -1,0 +1,231 @@
+﻿using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Venufied_APPDEV.Data;
+using Venufied_APPDEV.Models;
+
+namespace Venufied_APPDEV.Controllers
+{
+    public class ChatAskRequest
+    {
+        public string Message { get; set; } = string.Empty;
+    }
+
+    public class ChatController : Controller
+    {
+        private static readonly HttpClient _httpClient = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(25)
+        };
+
+        private readonly ApplicationDbContext _context;
+        private readonly IConfiguration _configuration;
+
+        public ChatController(ApplicationDbContext context, IConfiguration configuration)
+        {
+            _context = context;
+            _configuration = configuration;
+        }
+
+        // POST /Chat/Ask
+        [HttpPost]
+        public async Task<IActionResult> Ask([FromBody] ChatAskRequest? request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.Message))
+            {
+                return Json(new
+                {
+                    reply = "Please type a question first so I can help you with PUP venues or schedules!"
+                });
+            }
+
+            string? apiKey = _configuration["GeminiSettings:ApiKey"];
+            string model = _configuration["GeminiSettings:Model"] ?? "gemini-3.5-flash-lite";
+
+            // Skip-if-empty safety guard (matches your EmailService pattern)
+            if (string.IsNullOrWhiteSpace(apiKey))
+            {
+                return Json(new
+                {
+                    reply = "The AI assistant is currently in offline mode because no Gemini API key is configured yet."
+                });
+            }
+
+            try
+            {
+                // 1. Gather live 30-day context from SQL Server
+                string liveSnapshot = await BuildLiveCampusSnapshotAsync();
+                string systemPrompt = BuildSystemInstruction(liveSnapshot);
+
+                // 2. Build the JSON package in the exact shape Google's Gemini REST API expects
+                var payload = new
+                {
+                    system_instruction = new
+                    {
+                        parts = new[] { new { text = systemPrompt } }
+                    },
+                    contents = new[]
+                    {
+                        new
+                        {
+                            role = "user",
+                            parts = new[] { new { text = request.Message.Trim() } }
+                        }
+                    }
+                };
+
+                string endpoint = $"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+
+                using var httpRequest = new HttpRequestMessage(HttpMethod.Post, endpoint);
+                httpRequest.Headers.Add("x-goog-api-key", apiKey);
+                httpRequest.Content = new StringContent(
+                    JsonSerializer.Serialize(payload),
+                    Encoding.UTF8,
+                    "application/json");
+
+                // 3. Send the request to Gemini and wait for the response
+                using var httpResponse = await _httpClient.SendAsync(httpRequest);
+                string responseJson = await httpResponse.Content.ReadAsStringAsync();
+
+                if (!httpResponse.IsSuccessStatusCode)
+                {
+                    return Json(new
+                    {
+                        reply = "Sorry, the AI assistant couldn't reach Gemini right now. Please try again in a moment."
+                    });
+                }
+
+                // 4. Unpack the text reply from candidates[0].content.parts[0].text
+                using var doc = JsonDocument.Parse(responseJson);
+                string? aiReply = null;
+
+                if (doc.RootElement.TryGetProperty("candidates", out var candidates)
+                    && candidates.GetArrayLength() > 0
+                    && candidates[0].TryGetProperty("content", out var content)
+                    && content.TryGetProperty("parts", out var parts)
+                    && parts.GetArrayLength() > 0
+                    && parts[0].TryGetProperty("text", out var textElement))
+                {
+                    aiReply = textElement.GetString();
+                }
+
+                return Json(new
+                {
+                    reply = string.IsNullOrWhiteSpace(aiReply)
+                        ? "I couldn't generate a response for that. Please try rephrasing your question."
+                        : aiReply.Trim()
+                });
+            }
+            catch
+            {
+                // Fallback if Wi-Fi drops, Gemini times out, or any unexpected error occurs
+                return Json(new
+                {
+                    reply = "The AI assistant is temporarily unavailable. You can still browse /Venues or /CalendarEvents directly!"
+                });
+            }
+        }
+
+        private static string BuildSystemInstruction(string liveSnapshot)
+        {
+            return $"""
+                You are the official read-only AI Assistant for Venufied, the PUP Venue Reservation and Scheduling System managed by FAMO (Facilities Management Office).
+
+                OFFICIAL PUP 2025 BOR RENTAL MATRIX RULES:
+                - Standard rental is a 4-hour initial block (often PHP 0.00 / free for PUP daytime bookings, depending on the venue).
+                - Maximum extension is 3 extra hours (7 hours total maximum per booking).
+                - Daytime window: 8:00 AM to 5:00 PM.
+                - Nighttime window: 8:00 PM to 12:00 MN (only available for venues that have Night rates).
+                - Only venues marked "Rentable" can be reserved.
+                - You are READ-ONLY: you cannot create, approve, reject, or cancel bookings. Direct users to /Bookings/Create to submit a request.
+                - Never invent venue rates, guidelines, or schedules that are not in the live snapshot below. If asked about dates beyond the next 30 days, politely explain you can only check live schedules for the next 30 days.
+                - Keep answers concise, friendly, and clear (2-4 short sentences or a brief bullet list).
+
+                LIVE CAMPUS SNAPSHOT:
+                {liveSnapshot}
+                """;
+        }
+
+        private async Task<string> BuildLiveCampusSnapshotAsync()
+        {
+            DateTime now = DateTime.Now;
+            DateTime thirtyDaysFromNow = now.AddDays(30);
+
+            // 1. Live PUP Venues (specs, rates, rentable flag, guidelines)
+            var venues = await _context.Venues
+                .AsNoTracking()
+                .OrderBy(v => v.Name)
+                .ToListAsync();
+
+            // 2. Upcoming Holidays & University Events (next 30 days)
+            var upcomingEvents = await _context.CalendarEvents
+                .AsNoTracking()
+                .Include(c => c.Venue)
+                .Where(c => c.EndDateTime >= now && c.StartDateTime <= thirtyDaysFromNow)
+                .OrderBy(c => c.StartDateTime)
+                .ToListAsync();
+
+            // 3. Pending & Approved Bookings (next 30 days — STRICT DATA MINIMIZATION)
+            var upcomingBookings = await _context.Bookings
+                .AsNoTracking()
+                .Include(b => b.Venue)
+                .Where(b => b.EndDateTime >= now
+                            && b.StartDateTime <= thirtyDaysFromNow
+                            && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved))
+                .OrderBy(b => b.StartDateTime)
+                .Select(b => new
+                {
+                    VenueName = b.Venue != null ? b.Venue.Name : "Unknown Venue",
+                    b.StartDateTime,
+                    b.EndDateTime,
+                    b.Status
+                })
+                .ToListAsync();
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"CURRENT SERVER DATE & TIME: {now:dddd, MMMM dd, yyyy hh:mm tt}");
+            sb.AppendLine();
+
+            sb.AppendLine("=== 1. OFFICIAL PUP VENUES ===");
+            foreach (var v in venues)
+            {
+                string status = v.IsRentable ? "Rentable" : "Not Rentable";
+                string guidelines = string.IsNullOrWhiteSpace(v.Guidelines) ? "None" : v.Guidelines;
+                sb.AppendLine($"- {v.Name} ({v.Category}) | Status: {status} | Day 4hr: PHP {v.DayInitialFourHoursFee:N2} (+PHP {v.DayExtensionHourlyRate:N2}/hr) | Night 4hr: PHP {v.NightInitialFourHoursFee:N2} (+PHP {v.NightExtensionHourlyRate:N2}/hr) | Guidelines: {guidelines}");
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("=== 2. UPCOMING CALENDAR EVENTS & HOLIDAYS (NEXT 30 DAYS) ===");
+            if (upcomingEvents.Count == 0)
+            {
+                sb.AppendLine("- No holidays or special university events scheduled in the next 30 days.");
+            }
+            else
+            {
+                foreach (var ev in upcomingEvents)
+                {
+                    string scope = ev.Venue != null ? ev.Venue.Name : "All Campus Venues";
+                    string blockNote = ev.BlocksVenues ? "BLOCKS RESERVATIONS" : "Informational only";
+                    sb.AppendLine($"- [{ev.EventType}] {ev.Title} ({scope}) | {ev.StartDateTime:MMM dd, yyyy hh:mm tt} to {ev.EndDateTime:MMM dd, yyyy hh:mm tt} | {blockNote}");
+                }
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("=== 3. ACTIVE VENUE BOOKINGS (NEXT 30 DAYS — SCHEDULE SLOTS ONLY) ===");
+            if (upcomingBookings.Count == 0)
+            {
+                sb.AppendLine("- No Pending or Approved bookings in the next 30 days.");
+            }
+            else
+            {
+                foreach (var b in upcomingBookings)
+                {
+                    sb.AppendLine($"- {b.VenueName} | {b.StartDateTime:MMM dd, yyyy hh:mm tt} to {b.EndDateTime:MMM dd, yyyy hh:mm tt} | Status: {b.Status}");
+                }
+            }
+
+            return sb.ToString();
+        }
+    }
+}
