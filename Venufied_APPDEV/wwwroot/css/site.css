@@ -238,3 +238,14 @@ a {
 .field-validation-valid, .validation-summary-valid { display: none; }
 .input-validation-error { border-color: var(--v-error); }
 [hidden] { display: none !important; }
+
+.v-filters, .v-directory-grid { display: grid; gap: var(--v-space-3); grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
+.v-filters { padding: var(--v-space-3); background: var(--v-white); border: 1px solid var(--v-border); border-radius: var(--v-radius-card); }
+.v-directory-grid { grid-template-columns: repeat(auto-fill,minmax(min(100%,19rem),1fr)); }
+.v-directory-grid .v-venue-card { min-width: 0; }
+.v-directory-grid .v-venue-card__body { align-content: start; }
+.v-venue-label { color: var(--v-maroon); font-weight: 600; margin: 0; }
+.v-chips { display: flex; flex-wrap: wrap; gap: var(--v-space-2); list-style: none; margin: 0; padding: 0; }
+.v-chips li { background: var(--v-surface-warm); border-radius: var(--v-radius-pill); padding: .2em .75em; }
+.v-status svg { width: 1em; height: 1em; flex: none; }
+.v-admin-actions { border-top: 1px solid var(--v-border); padding-top: var(--v-space-2); }
