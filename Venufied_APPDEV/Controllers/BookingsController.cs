@@ -621,7 +621,11 @@ namespace Venufied_APPDEV.Controllers
         public async Task<IActionResult> ReturnForReupload(int id, string? famoRemarks)
         {
             // 1. Find the booking
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -661,7 +665,10 @@ namespace Venufied_APPDEV.Controllers
             // 6. Save everything together
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} was returned to the requester for re-upload.";
+            // 7. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Returned") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} was returned to the requester for re-upload.{emailNote}";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -678,7 +685,11 @@ namespace Venufied_APPDEV.Controllers
             string? famoRemarks = null)
         {
             // 1. Find the booking
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -737,7 +748,10 @@ namespace Venufied_APPDEV.Controllers
             // 6. Save everything together
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Booking #{booking.Id} assessed. Final total: ₱{booking.FinalTotalFee:N2}.";
+            // 7. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Assessed") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} assessed. Final total: ₱{booking.FinalTotalFee:N2}.{emailNote}";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -820,7 +834,11 @@ namespace Venufied_APPDEV.Controllers
         public async Task<IActionResult> VerifyPayment(int id)
         {
             // 1. Find the booking
-            var booking = await _context.Bookings.FindAsync(id);
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
             if (booking == null)
             {
                 return NotFound();
@@ -849,7 +867,10 @@ namespace Venufied_APPDEV.Controllers
             // 5. Save everything together
             await _context.SaveChangesAsync();
 
-            TempData["SuccessMessage"] = $"Payment for Booking #{booking.Id} verified. It is now ready for final confirmation.";
+            // 6. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Paid") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Payment for Booking #{booking.Id} verified. It is now ready for final confirmation.{emailNote}";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -1004,6 +1025,35 @@ namespace Venufied_APPDEV.Controllers
             }
 
             return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Helper: Emails the requester about a stage change. Returns false if the email could not be sent
+        private async Task<bool> TrySendStatusEmailAsync(Booking booking, string statusLabel)
+        {
+            if (booking.UserAccount == null || booking.Venue == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                await _emailService.SendBookingStatusEmailAsync(
+                    booking.UserAccount.Email,
+                    booking.UserAccount.FullName,
+                    booking.EventTitle,
+                    booking.Venue.Name,
+                    booking.StartDateTime,
+                    booking.EndDateTime,
+                    statusLabel,
+                    booking.FinalTotalFee,
+                    booking.FamoRemarks);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         // Helper: Shortens text to fit a database column limit
