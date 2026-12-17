@@ -268,3 +268,4 @@ a {
   .fc .fc-list-event-title { overflow-wrap: anywhere; }
   .fc .fc-button { min-height: 44px; }
 }
+.v-booking-layout { display: grid; gap: var(--v-space-5); grid-template-columns: minmax(0,2fr) minmax(16rem,1fr); align-items: start; } .v-estimate { position: sticky; top: 7rem; } [data-pdf-zone] { padding: var(--v-space-3); border: 2px dashed var(--v-border-strong); border-radius: var(--v-radius-input); } @media (max-width: 768px) { .v-booking-layout { grid-template-columns: 1fr; } .v-estimate { position: static; } }
