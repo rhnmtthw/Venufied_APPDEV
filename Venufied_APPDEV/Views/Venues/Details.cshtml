@@ -4,54 +4,72 @@
     string Fee(decimal? amount) => amount.HasValue ? $"₱{amount.Value:N2}" : "Unavailable";
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.Name, ["Eyebrow"] = Model.Category, ["Description"] = Model.Location }' />
-<div class="v-stack">
-    <section class="card-app v-card v-card--static">
-        <header class="v-card__header"><h2 class="v-card__title">Venue information</h2></header>
-        <div class="v-card__body">
-            <dl class="v-facts">
-                <div><dt>Capacity</dt><dd>@Model.Capacity.ToString("N0") people</dd></div>
-                <div><dt>Amenities</dt><dd>@(Model.Amenity ?? "No amenities listed")</dd></div>
-                <div><dt>Rental availability</dt><dd>@(Model.IsRentable ? "Available for rent" : "Not available for rent")</dd></div>
-            </dl>
-            @if (!string.IsNullOrWhiteSpace(Model.Guidelines))
+<div class="venue-details">
+    <div class="venue-details__main">
+        <section class="card-app card-app--quiet v-card v-card--static venue-details__info">
+            <header class="v-card__header"><h2 class="v-card__title">Venue information</h2></header>
+            <div class="v-card__body">
+                <dl class="venue-details__facts">
+                    <div><dt>Capacity</dt><dd>@Model.Capacity.ToString("N0") people</dd></div>
+                    <div><dt>Amenities</dt><dd>@(Model.Amenity ?? "No amenities listed")</dd></div>
+                    <div><dt>Rental availability</dt><dd><span class="venue-details__availability @(Model.IsRentable ? "is-available" : "is-unavailable")">@(Model.IsRentable ? "Available for rent" : "Not available for rent")</span></dd></div>
+                </dl>
+                @if (!string.IsNullOrWhiteSpace(Model.Guidelines))
+                {
+                    <section class="venue-details__guidelines"><h3>Guidelines</h3><p>@Model.Guidelines</p></section>
+                }
+            </div>
+        </section>
+        <section class="card-app card-app--quiet v-card v-card--static venue-details__rates">
+            <header class="v-card__header venue-details__rates-header">
+                <h2 class="v-card__title">Rental rates</h2>
+                <span class="venue-details__matrix">PUP Revised Rental Matrix</span>
+            </header>
+            <div class="v-card__body">
+                <p class="venue-details__rates-intro">The PUP rental matrix covers the first four hours and up to three extension hours, for a maximum of seven hours. Night rates apply from 8:00 PM to midnight where available.</p>
+                <div class="venue-details__table-frame">
+                    <table class="rates-table">
+                        <caption class="v-sr-only">Rental rates for this venue</caption>
+                        <thead><tr><th scope="col">Rate</th><th scope="col">First 4 hours</th><th scope="col">Each extension hour</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row"><span aria-hidden="true">☼</span> Day</th><td data-label="First 4 hours" class="@(!Model.DayInitialFourHoursFee.HasValue ? "is-unavailable" : "")">@Fee(Model.DayInitialFourHoursFee)</td><td data-label="Each extension hour" class="@(!Model.DayExtensionHourlyRate.HasValue ? "is-unavailable" : "")">@Fee(Model.DayExtensionHourlyRate)</td></tr>
+                            <tr><th scope="row"><span aria-hidden="true">☾</span> Night</th><td data-label="First 4 hours" class="@(!Model.NightInitialFourHoursFee.HasValue ? "is-unavailable" : "")">@Fee(Model.NightInitialFourHoursFee)</td><td data-label="Each extension hour" class="@(!Model.NightExtensionHourlyRate.HasValue ? "is-unavailable" : "")">@Fee(Model.NightExtensionHourlyRate)</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="venue-details__callout"><span aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", "info")</span><span>FAMO assesses the final rental and any energy fee during review.</span></p>
+            </div>
+        </section>
+        <div class="venue-details__links">
+            <a asp-action="Index">Back to venues</a>
+            @if (User.IsInRole("Admin"))
             {
-                <h3>Guidelines</h3><p>@Model.Guidelines</p>
+                <a asp-action="Edit" asp-route-id="@Model.Id">Edit venue</a>
             }
         </div>
-    </section>
-    <section class="card-app v-card v-card--static">
-        <header class="v-card__header"><h2 class="v-card__title">Rental rates</h2></header>
+    </div>
+    <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
         <div class="v-card__body">
-            <p>The PUP rental matrix covers the first four hours and up to three extension hours, for a maximum of seven hours. Night rates apply from 8:00 PM to midnight where available.</p>
-            <div class="table-responsive" tabindex="0" role="region" aria-label="Venue rates">
-                <table class="v-table">
-                    <caption>PUP Revised Rental Matrix</caption>
-                    <thead><tr><th scope="col">Rate</th><th scope="col">First 4 hours</th><th scope="col">Each extension hour</th></tr></thead>
-                    <tbody>
-                        <tr><th scope="row">Day</th><td>@Fee(Model.DayInitialFourHoursFee)</td><td>@Fee(Model.DayExtensionHourlyRate)</td></tr>
-                        <tr><th scope="row">Night</th><td>@Fee(Model.NightInitialFourHoursFee)</td><td>@Fee(Model.NightExtensionHourlyRate)</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p>FAMO assesses the final rental and any energy fee during review.</p>
-        </div>
-    </section>
-    <div class="v-actions">
-        @if (Model.IsRentable)
-        {
-            if (User.Identity?.IsAuthenticated == true)
+            <h2 id="venue-booking-title">Book this venue</h2>
+            <p class="venue-details__name">@Model.Name</p>
+            <p>@Model.Capacity.ToString("N0") people</p>
+            <p><strong>@Fee(Model.DayInitialFourHoursFee)</strong> <span>for the first 4 hours · Day</span></p>
+            @if (Model.IsRentable)
             {
-                <a class="v-button v-button--primary" asp-controller="Bookings" asp-action="Create" asp-route-venueId="@Model.Id">Book this venue</a>
+                if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="v-button v-button--primary venue-details__book-button" asp-controller="Bookings" asp-action="Create" asp-route-venueId="@Model.Id">Book this venue</a>
+                }
+                else
+                {
+                    <a class="v-button v-button--primary venue-details__book-button" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
+                }
             }
             else
             {
-                <a class="v-button v-button--primary" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
+                <button class="v-button v-button--secondary venue-details__book-button" type="button" disabled>Not available</button>
             }
-        }
-        <a class="v-button v-button--secondary" asp-action="Index">Back to venues</a>
-        @if (User.IsInRole("Admin"))
-        {
-            <a asp-action="Edit" asp-route-id="@Model.Id">Edit venue</a>
-        }
-    </div>
+            <p class="venue-details__booking-note">FAMO assesses the final fee during review.</p>
+        </div>
+    </aside>
 </div>

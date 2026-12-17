@@ -332,3 +332,21 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-chat__form { display: flex; gap: .5rem; padding: 1rem; }
 .v-chat__form .v-input { min-width: 0; }
 @media (max-width: 575px) { .v-chat__dialog { inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: 100dvh; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); } .v-chat__messages { flex: 1; } .v-notifications__panel { position: fixed; right: 1rem; left: 1rem; width: auto; } }
+
+/* Venue details content */
+.venue-details { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; margin-bottom: 3rem; }
+.venue-details__main { display: grid; gap: 1.5rem; min-width: 0; }
+.venue-details__booking { position: sticky; top: 5.5rem; align-self: start; min-width: 0; }
+.venue-details__booking h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
+.venue-details__booking p { margin: 0 0 .75rem; overflow-wrap: anywhere; }
+.venue-details__name { font-size: 1.1rem; font-weight: 600; }
+.venue-details__book-button { display: flex; width: 100%; justify-content: center; margin: 1.25rem 0; min-height: 44px; }
+.venue-details__booking .venue-details__booking-note { margin: 0; color: var(--v-text-muted); font-size: .875rem; }
+.venue-details__links { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; }
+.venue-details__links a { display: inline-flex; min-height: 44px; align-items: center; }
+.venue-details .card-app--quiet { border-color: var(--card-border-color-muted); box-shadow: var(--v-shadow-1); }
+.venue-details .v-card__title { font-size: 1.1rem; font-weight: 600; }
+@media (max-width: 991.98px) {
+  .venue-details { grid-template-columns: minmax(0, 1fr); }
+  .venue-details__booking { position: static; grid-row: 1; }
+}
