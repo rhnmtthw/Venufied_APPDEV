@@ -69,15 +69,20 @@ namespace Venufied_APPDEV.Controllers
 
             if (User.IsInRole("Admin"))
             {
+                // "Pending" here means every request still in progress, not just newly submitted ones
                 ViewBag.PendingCount = await _context.Bookings
-                    .CountAsync(b => b.Status == BookingStatus.Pending);
+                    .CountAsync(b => b.Status == BookingStatus.Pending
+                                  || b.Status == BookingStatus.Endorsed
+                                  || b.Status == BookingStatus.Assessed
+                                  || b.Status == BookingStatus.Paid);
 
                 ViewBag.ApprovedCount = await _context.Bookings
                     .CountAsync(b => b.Status == BookingStatus.Confirmed);
 
                 ViewBag.FlaggedWarningsCount = await _context.Bookings
                     .CountAsync(b =>
-                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed) &&
+                        b.Status != BookingStatus.Rejected &&
+                        b.Status != BookingStatus.Cancelled &&
                         (b.HasScheduleConflictWarning || b.HasCapacityWarning));
 
                 ViewBag.RentableVenuesCount = await _context.Venues
