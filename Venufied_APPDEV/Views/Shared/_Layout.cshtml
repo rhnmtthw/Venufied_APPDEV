@@ -24,7 +24,7 @@
     <header class="v-header">
         <div class="v-header__inner">
             <a class="v-brand" asp-controller="Home" asp-action="Index">
-                <img class="v-brand__symbol" src="~/images/venufied-symbol.svg" asp-append-version="true" alt="" width="40" height="40" aria-hidden="true" />
+
                 <span class="v-brand__text"><span class="v-brand__title">Venufied</span>
                 <span class="v-brand__tagline">Venue Reservation System</span></span>
             </a>
@@ -82,12 +82,13 @@
     </main>
     <footer class="v-footer">
         <div class="v-footer__inner">
-            <div class="v-footer__brand"><a class="v-footer__logo" asp-controller="Home" asp-action="Index">Venufied</a><p>Venufied · Venue reservation demo</p><p>Demo project. Not an official PUP service.</p></div>
+            <div class="v-footer__brand"><a class="v-footer__logo" asp-controller="Home" asp-action="Index">Venufied</a><p>Demo project. Not an official PUP service.</p></div>
             <nav class="v-footer__links" aria-label="Footer navigation">
                 <a asp-controller="Venues" asp-action="Index">Venues</a>
                 <a asp-controller="CalendarEvents" asp-action="Index">Calendar</a>
                 <a asp-controller="Home" asp-action="Privacy">Privacy</a>
             </nav>
+            <small class="v-footer__copyright">&copy; @DateTime.Now.Year Venufied. Demo project.</small>
         </div>
     </footer>
     <partial name="_ConfirmModal" />
