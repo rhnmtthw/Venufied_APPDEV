@@ -1,7 +1,7 @@
 # Frontend notes
 
-The shared layout uses CSS custom properties in `wwwroot/css/site.css` for the maroon and gold palette, typography, spacing, borders and surfaces. Change those properties to adjust the theme. Shared component styles are in `wwwroot/css/venufied-components.css`.
+The live layout uses Bootstrap and the Venufied theme. Theme colors, typography, spacing, radii, shadows, and numbered badge sizes are defined as CSS custom properties in `Venufied_APPDEV/wwwroot/css/site.css`. Change those properties to update the theme. Shared components and responsive refinements are in `venufied-components.css`, `accounts.css`, and `polish.css`, loaded in that order after `site.css`.
 
-The live layout uses `_VenufiedAlerts`, `_VenufiedIcon`, and `_ConfirmModal`. Page headings use `_VenufiedPageHeader` and `_VenufiedBreadcrumb`. The venue directory uses `_VenufiedVenueCard`, booking views use `_VenufiedStatusBadge`, and the calendar uses `_VenufiedCalendarLegend`. Account forms use `_VenufiedAuthLayout` and `_AccountPassword`.
+The shared layout uses `_VenufiedAlerts`, `_VenufiedIcon`, and `_ConfirmModal`. Page headings use `_VenufiedPageHeader` and `_VenufiedBreadcrumb`. The venue directory uses `_VenufiedVenueCard` and `_VenufiedEmptyState`. Booking views use `_VenufiedStatusBadge`, while the calendar uses `_VenufiedCalendarLegend`. Account forms use `_VenufiedAuthLayout` and `_AccountPassword`. Venue and calendar editing forms use their respective fields partials.
 
-FullCalendar is loaded only on the calendar page. Feature-specific scripts are in `wwwroot/js`.
+`site.js` handles confirmation dialogs and `venufied.js` handles shared navigation and interactions. Feature scripts are `account.js`, `venues.js`, `calendar.js`, `booking-create.js`, and `bookings.js`. FullCalendar is loaded only on the calendar page.
