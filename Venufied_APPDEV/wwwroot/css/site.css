@@ -70,9 +70,9 @@
   --v-success-soft: #E8F4EA;
   --v-info: #145A9E;
   --v-info-soft: #E7F1FA;
-  --v-warning: #7A3E00;
-  --v-warning-soft: #FFF0DB;
-  --v-warning-border: #D97706;
+  --v-warning: #721c24;
+  --v-warning-soft: #fbf4f4;
+  --v-warning-border: #9b1c1c;
 
   --v-status-pending: #7A3E00;
   --v-status-pending-soft: #FFF0DB;
