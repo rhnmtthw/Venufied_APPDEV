@@ -224,6 +224,16 @@
 
     <div class="v-actions">
         <a class="v-button v-button--secondary" asp-action="Index">Back to bookings</a>
+        @if (ViewBag.CanEdit == true)
+        {
+            <a class="v-button v-button--primary" asp-action="Edit" asp-route-id="@Model.Id">Edit booking</a>
+        }
+        @if (ViewBag.CanDelete == true)
+        {
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Permanently delete this booking? This cannot be undone.">
+                <button class="v-button v-button--danger" type="submit">Delete booking</button>
+            </form>
+        }
         @if (ViewBag.CanUserCancel == true)
         {
             <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Cancel this booking? This cannot be undone.">

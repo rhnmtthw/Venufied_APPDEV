@@ -1,4 +1,4 @@
-@model Booking
+﻿@model Booking
 @{
     ViewData["Title"] = "Request a venue";
 }
@@ -6,106 +6,7 @@
 <form asp-action="Create" method="post" asp-antiforgery="true" class="v-booking-layout" data-booking-create data-venue-url="@Url.Action("Index", "Venues")">
     <div class="v-stack">
         <div asp-validation-summary="All" role="alert"></div>
-        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 1 · Requesting party</h2></header><div class="v-card__body v-stack">
-    <div class="v-field">
-        <label class="v-field__label" asp-for="RequestingPartyOrOrg">Requesting party or organization</label>
-        <input class="v-input" asp-for="RequestingPartyOrOrg" type="text" required aria-describedby="RequestingPartyOrOrg-error" />
-        <span asp-validation-for="RequestingPartyOrOrg" id="RequestingPartyOrOrg-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="PersonInCharge">Person in charge</label>
-        <input class="v-input" asp-for="PersonInCharge" type="text" required aria-describedby="PersonInCharge-error" />
-        <span asp-validation-for="PersonInCharge" id="PersonInCharge-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="Position">Position</label>
-        <input class="v-input" asp-for="Position" type="text" required aria-describedby="Position-error" />
-        <span asp-validation-for="Position" id="Position-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="ContactNumber">Contact number</label>
-        <input class="v-input" asp-for="ContactNumber" type="tel" autocomplete="tel" required aria-describedby="ContactNumber-error" />
-        <span asp-validation-for="ContactNumber" id="ContactNumber-error" class="v-field__message"></span>
-    </div>
-        </div></section>
-        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 2 · Activity and endorsement</h2></header><div class="v-card__body v-stack">
-    <div class="v-field">
-        <label class="v-field__label" asp-for="EventTitle">Activity title</label>
-        <input class="v-input" asp-for="EventTitle" type="text" required aria-describedby="EventTitle-error" />
-        <span asp-validation-for="EventTitle" id="EventTitle-error" class="v-field__message"></span>
-    </div>
-        <div class="v-field"><label class="v-field__label" asp-for="NatureOfActivity">Nature of activity</label>
-        <select class="v-select" asp-for="NatureOfActivity" required><option value="">Select activity</option><option value="1">Administrative Office</option><option value="2">Academic requirement</option><option value="3">Student organization, non-academic</option><option value="4">Research or extension</option></select><span asp-validation-for="NatureOfActivity" class="v-field__message"></span></div>
-        <div class="v-field"><label class="v-field__label" asp-for="Purpose">Purpose</label><textarea class="v-textarea" asp-for="Purpose" required rows="4"></textarea><span asp-validation-for="Purpose" class="v-field__message"></span></div>
-        <div class="v-field"><label class="v-field__label" asp-for="VenueId">Venue</label><select class="v-select" asp-for="VenueId" asp-items="ViewBag.VenueId" required><option value="">Select a venue</option></select><span asp-validation-for="VenueId" class="v-field__message"></span></div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="StartDateTime">Start date and time</label>
-        <input class="v-input" asp-for="StartDateTime" type="datetime-local" required aria-describedby="StartDateTime-error" />
-        <span asp-validation-for="StartDateTime" id="StartDateTime-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="EndDateTime">End date and time</label>
-        <input class="v-input" asp-for="EndDateTime" type="datetime-local" required aria-describedby="EndDateTime-error" />
-        <span asp-validation-for="EndDateTime" id="EndDateTime-error" class="v-field__message"></span>
-    </div>
-        <p>Rentals cover an initial four-hour block and up to three extension hours, with a maximum of seven hours.</p>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="ExpectedAttendees">Expected attendees</label>
-        <input class="v-input" asp-for="ExpectedAttendees" type="number" min="1" max="50000" required aria-describedby="ExpectedAttendees-error" />
-        <span asp-validation-for="ExpectedAttendees" id="ExpectedAttendees-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="EndorserOrAdviserName">Endorser (Office Director, Department Chairperson, or Organization Adviser)</label>
-        <input class="v-input" asp-for="EndorserOrAdviserName" type="text" required aria-describedby="EndorserOrAdviserName-error" />
-        <span asp-validation-for="EndorserOrAdviserName" id="EndorserOrAdviserName-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="SecondaryEndorserName">Second endorser (College Dean or OSS Director; required for academic and student organization activities)</label>
-        <input class="v-input" asp-for="SecondaryEndorserName" type="text" aria-describedby="SecondaryEndorserName-error" />
-        <span asp-validation-for="SecondaryEndorserName" id="SecondaryEndorserName-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="ApproverName">Approver (concerned Vice President)</label>
-        <input class="v-input" asp-for="ApproverName" type="text" required aria-describedby="ApproverName-error" />
-        <span asp-validation-for="ApproverName" id="ApproverName-error" class="v-field__message"></span>
-    </div>
-        </div></section>
-        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Joint certification signatories (optional)</h2></header><div class="v-card__body v-stack">
-        <p>These names are printed on page 2 of the FaMO form. Anything left blank is printed as N/A.</p>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="EventHeadOrganizerName">Event head organizer</label>
-        <input class="v-input" asp-for="EventHeadOrganizerName" type="text" maxlength="150" aria-describedby="EventHeadOrganizerName-error" />
-        <span asp-validation-for="EventHeadOrganizerName" id="EventHeadOrganizerName-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="FacultyAdviserName">Faculty adviser or subject instructor</label>
-        <input class="v-input" asp-for="FacultyAdviserName" type="text" maxlength="150" aria-describedby="FacultyAdviserName-error" />
-        <span asp-validation-for="FacultyAdviserName" id="FacultyAdviserName-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="DepartmentChairpersonName">Department chairperson</label>
-        <input class="v-input" asp-for="DepartmentChairpersonName" type="text" maxlength="150" aria-describedby="DepartmentChairpersonName-error" />
-        <span asp-validation-for="DepartmentChairpersonName" id="DepartmentChairpersonName-error" class="v-field__message"></span>
-    </div>
-    <div class="v-field">
-        <label class="v-field__label" asp-for="CollegeDeanName">College dean</label>
-        <input class="v-input" asp-for="CollegeDeanName" type="text" maxlength="150" aria-describedby="CollegeDeanName-error" />
-        <span asp-validation-for="CollegeDeanName" id="CollegeDeanName-error" class="v-field__message"></span>
-    </div>
-        </div></section>
-        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Electrical equipment (optional)</h2></header><div class="v-card__body v-stack">
-        <p>List any equipment you will plug in. FAMO uses this to assess the energy fee.</p>
-        <div class="v-stack" data-equipment-list></div>
-        <div class="v-actions"><button class="v-button v-button--secondary" type="button" data-add-equipment>Add equipment</button></div>
-        <template data-equipment-row>
-            <div class="v-actions" data-equipment-item>
-                <label class="v-field">Item <input class="v-input" name="equipNames" type="text" maxlength="120" required /></label>
-                <label class="v-field">Watts <input class="v-input" name="equipWattages" type="number" min="1" required /></label>
-                <label class="v-field">Hours used <input class="v-input" name="equipHours" type="number" min="0.5" max="999" step="0.5" required /></label>
-                <button class="v-button v-button--ghost" type="button" data-remove-equipment>Remove</button>
-            </div>
-        </template>
-        </div></section>
+        <partial name="_BookingFields" model="Model" />
         <div class="v-actions"><button class="v-button v-button--primary" type="submit">Submit booking request</button><a class="v-button v-button--secondary" asp-action="Index">Cancel</a></div>
     </div>
     <aside class="card-app v-card v-card--static v-estimate"><header class="v-card__header"><h2 class="v-card__title">Estimated rental fee</h2></header><div class="v-card__body"><p data-estimate>Choose a venue and schedule to see the estimate.</p><p>FAMO confirms the final fee and any energy charges during review.</p><p>Your request will be pending FAMO review.</p></div></aside>
