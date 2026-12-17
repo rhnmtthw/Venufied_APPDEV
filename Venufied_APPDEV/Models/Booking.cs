@@ -21,9 +21,11 @@ namespace Venufied_APPDEV.Models
     public enum BookingStatus
     {
         Pending = 1,
-        Approved = 2,
-        Rejected = 3,
-        Cancelled = 4
+        Endorsed = 2,
+        Assessed = 3,
+        Confirmed = 4,
+        Rejected = 5,
+        Cancelled = 6
     }
 
     public class Booking
@@ -108,5 +110,35 @@ namespace Venufied_APPDEV.Models
         public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedAtUtc { get; set; }
+
+        // Section 2: Approval Name 
+        [StringLength(150)]
+        public string? ApproverName { get; set; }
+
+        // Page 2: Joint Certification and Undertaking Signatories
+        [StringLength(150)]
+        public string? EventHeadOrganizerName { get; set; }
+
+        [StringLength(150)]
+        public string? FacultyAdviserName { get; set; }
+
+        [StringLength(150)]
+        public string? DepartmentChairpersonName { get; set; }
+
+        [StringLength(150)]
+        public string? CollegeDeanName { get; set; }
+
+        [StringLength(150)]
+        public string? SecondaryEndorserName { get; set; }
+
+        [StringLength(300)]
+        public string? ApprovedEventRequestPdfPath { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        [Range(0, 1000000)]
+        public decimal? AssessedVenueRentalFee { get; set; }
+
+        public ICollection<BookingEquipment> EquipmentItems { get; set; } = new List<BookingEquipment>();
+
     }
-}
+    }

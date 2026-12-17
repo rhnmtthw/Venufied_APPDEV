@@ -16,13 +16,15 @@ namespace Venufied_APPDEV.Controllers
         private readonly IBookingService _bookingService;
         private readonly IWebHostEnvironment _env;
         private readonly IEmailService _emailService;
+        private readonly IFamoPdfService _famoPdfService;
 
-        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService)
+        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService, IFamoPdfService famoPdfService)
         {
             _context = context;
             _bookingService = bookingService;
             _env = env;
             _emailService = emailService;
+            _famoPdfService = famoPdfService;
         }
 
         // READ (My Bookings + Search & Status Filter + FAMO Quick Stats)
@@ -71,11 +73,11 @@ namespace Venufied_APPDEV.Controllers
                     .CountAsync(b => b.Status == BookingStatus.Pending);
 
                 ViewBag.ApprovedCount = await _context.Bookings
-                    .CountAsync(b => b.Status == BookingStatus.Approved);
+                    .CountAsync(b => b.Status == BookingStatus.Confirmed);
 
                 ViewBag.FlaggedWarningsCount = await _context.Bookings
                     .CountAsync(b =>
-                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved) &&
+                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed) &&
                         (b.HasScheduleConflictWarning || b.HasCapacityWarning));
 
                 ViewBag.RentableVenuesCount = await _context.Venues
@@ -100,6 +102,7 @@ namespace Venufied_APPDEV.Controllers
             var booking = await _context.Bookings
                 .Include(b => b.Venue)
                 .Include(b => b.UserAccount)
+                .Include(b => b.EquipmentItems)
                 .FirstOrDefaultAsync(b => b.Id == id);
 
             if (booking == null)
@@ -117,7 +120,6 @@ namespace Venufied_APPDEV.Controllers
             }
             else if (booking.Status == BookingStatus.Pending)
             {
-                // 1. Find other Pending requests competing for this same venue & time
                 var competingPending = await _context.Bookings
                     .Where(b =>
                         b.Id != booking.Id &&
@@ -130,16 +132,44 @@ namespace Venufied_APPDEV.Controllers
 
                 ViewBag.CompetingPendingBookings = competingPending;
 
-                // 2. Check if another Approved booking already owns this slot
                 ViewBag.HasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
                     b.Id != booking.Id &&
                     b.VenueId == booking.VenueId &&
-                    b.Status == BookingStatus.Approved &&
+                    b.Status == BookingStatus.Confirmed &&
                     b.StartDateTime < booking.EndDateTime &&
                     b.EndDateTime > booking.StartDateTime);
             }
 
             return View(booking);
+        }
+
+        // DOWNLOAD PRE-FILLED 2-PAGE FAMO PDF: GET /Bookings/DownloadFamoForm/5
+        [HttpGet]
+        public async Task<IActionResult> DownloadFamoForm(int id)
+        {
+            var booking = await _context.Bookings
+                .Include(b => b.Venue)
+                .Include(b => b.UserAccount)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (!User.IsInRole("Admin"))
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
+                {
+                    return Forbid();
+                }
+            }
+
+            byte[] pdfBytes = _famoPdfService.GenerateFamoPacketPdf(booking);
+            string fileName = $"FaMO_Venue_Request_Booking_{booking.Id}.pdf";
+
+            return File(pdfBytes, "application/pdf", fileName);
         }
 
         // CREATE (Show Form): GET /Bookings/Create
@@ -269,32 +299,32 @@ namespace Venufied_APPDEV.Controllers
             });
         }
 
-        // CREATE (Save Booking + PDF Upload): POST /Bookings/Create
+        // CREATE (Save Booking + Equipment List — NO upfront PDF)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(Booking booking, IFormFile? endorsementPdf)
+        public async Task<IActionResult> Create(
+            Booking booking,
+            string[]? equipNames,
+            int[]? equipWattages,
+            decimal[]? equipHours)
         {
-            // 1. Validate PDF attachment (If there's any uploaded file)
-            if (endorsementPdf == null || endorsementPdf.Length == 0)
-            {
-                ModelState.AddModelError("EndorsementPdfPath", "Please upload your signed endorsement & undertaking PDF.");
-            }
-            else if (!Path.GetExtension(endorsementPdf.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
-            {
-                ModelState.AddModelError("EndorsementPdfPath", "Only PDF (.pdf) files are allowed.");
-            }
+            // 1. Validate required Section 2 endorsers/approvers based on NatureOfActivity
+            ValidateRequiredEndorsers(booking);
 
             // 2. Verify chosen venue exists and is rentable
-            var venue = await _context.Venues.FirstOrDefaultAsync(v => v.Id == booking.VenueId && v.IsRentable);
+            var venue = await _context.Venues
+                .FirstOrDefaultAsync(v => v.Id == booking.VenueId && v.IsRentable);
             if (venue == null)
             {
                 ModelState.AddModelError("VenueId", "Please select a valid, rentable PUP venue.");
             }
 
-            // 3. Calculate estimated venue fee & check PUP 7-hour / night rules
+            // 3. Calculate ESTIMATED venue rental fee & check PUP 7-hour / night rules
             if (venue != null)
             {
-                var feeResult = _bookingService.CalculateEstimatedVenueFee(venue, booking.StartDateTime, booking.EndDateTime);
+                var feeResult = _bookingService.CalculateEstimatedVenueFee(
+                    venue, booking.StartDateTime, booking.EndDateTime);
+
                 if (!feeResult.IsValid)
                 {
                     ModelState.AddModelError("EndDateTime", feeResult.ErrorMessage!);
@@ -302,7 +332,7 @@ namespace Venufied_APPDEV.Controllers
                 else
                 {
                     booking.EstimatedVenueRentalFee = feeResult.EstimatedFee;
-                    booking.FinalTotalFee = feeResult.EstimatedFee;
+                    booking.FinalTotalFee = null; // Final fees are set later by FAMO at the Assessed stage
                 }
             }
 
@@ -313,19 +343,33 @@ namespace Venufied_APPDEV.Controllers
                 return View(booking);
             }
 
-            // 5. Save the PDF to wwwroot/uploads/endorsements with a unique filename
-            string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", "endorsements");
-            Directory.CreateDirectory(uploadsFolder);
-
-            string uniqueFileName = $"{Guid.NewGuid()}.pdf";
-            string physicalPath = Path.Combine(uploadsFolder, uniqueFileName);
-
-            using (var stream = new FileStream(physicalPath, FileMode.Create))
+            // 5. Attach any electrical equipment items listed by the requester
+            if (equipNames != null)
             {
-                await endorsementPdf!.CopyToAsync(stream);
-            }
+                for (int i = 0; i < equipNames.Length; i++)
+                {
+                    string name = (equipNames[i] ?? string.Empty).Trim();
+                    if (string.IsNullOrWhiteSpace(name))
+                    {
+                        continue; // Skip blank rows
+                    }
 
-            booking.EndorsementPdfPath = $"/uploads/endorsements/{uniqueFileName}";
+                    int wattage = (equipWattages != null && i < equipWattages.Length && equipWattages[i] > 0)
+                        ? equipWattages[i]
+                        : 1;
+
+                    decimal hours = (equipHours != null && i < equipHours.Length && equipHours[i] >= 0.5m)
+                        ? equipHours[i]
+                        : 1m;
+
+                    booking.EquipmentItems.Add(new BookingEquipment
+                    {
+                        ItemName = name,
+                        Wattage = wattage,
+                        HoursUsed = hours
+                    });
+                }
+            }
 
             // 6. Evaluate schedule, holiday, and capacity warnings
             var warningResult = await _bookingService.EvaluateBookingWarningsAsync(
@@ -339,11 +383,10 @@ namespace Venufied_APPDEV.Controllers
                 TempData["WarningMessage"] = string.Join(" ", warningResult.WarningMessages);
             }
 
-            // 7. Set initial status & timestamps, then save to SQL Server
+            // 7. Set initial status & stamp logged-in user ID
             booking.Status = BookingStatus.Pending;
             booking.CreatedAtUtc = DateTime.UtcNow;
 
-            // Stamp the logged-in user's ID from their "VenufiedCookie" claim
             string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!int.TryParse(userIdClaim, out int currentUserId))
             {
@@ -355,7 +398,7 @@ namespace Venufied_APPDEV.Controllers
             _context.Bookings.Add(booking);
             await _context.SaveChangesAsync();
 
-            // Notify all FAMO Admins about the new booking request
+            // 8. Notify all FAMO Admins about the new pending request
             var adminIds = await _context.UserAccounts
                 .Where(u => u.Role == UserRole.Admin)
                 .Select(u => u.Id)
@@ -377,7 +420,153 @@ namespace Venufied_APPDEV.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            return RedirectToAction(nameof(Index));
+            TempData["SuccessMessage"] = "Booking submitted! Download your pre-filled FaMO PDF below, collect signatures, and upload both required PDFs.";
+            return RedirectToAction(nameof(Details), new { id = booking.Id });
+        }
+
+        // UPLOAD 2 REQUIRED PDFs (Pending -> Endorsed)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UploadSignedForms(
+            int id,
+            IFormFile? approvedEventRequestPdf,
+            IFormFile? signedFamoFormPdf)
+        {
+            var booking = await _context.Bookings
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // Security check: Only the booking owner or a FAMO Admin can upload documents
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bool isParsedUser = int.TryParse(userIdClaim, out int currentUserId);
+            bool isAdmin = User.IsInRole("Admin");
+
+            if (!isParsedUser || (booking.UserAccountId != currentUserId && !isAdmin))
+            {
+                return Forbid();
+            }
+
+            if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Endorsed)
+            {
+                TempData["ErrorMessage"] = "Documents can only be uploaded while a booking is Pending or Endorsed.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // Require BOTH PDFs (10 MB limit each, .pdf only)
+            string? eventReqError = ValidatePdfFile(approvedEventRequestPdf, "Approved Event Request PDF");
+            string? famoFormError = ValidatePdfFile(signedFamoFormPdf, "Signed FaMO Form & Joint Certification PDF");
+
+            if (eventReqError != null || famoFormError != null)
+            {
+                TempData["ErrorMessage"] = string.Join(" ", new[] { eventReqError, famoFormError }.Where(e => e != null));
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // Save both PDFs into wwwroot/uploads/...
+            booking.ApprovedEventRequestPdfPath = await SavePdfFileAsync(approvedEventRequestPdf!, "event-requests");
+            booking.EndorsementPdfPath = await SavePdfFileAsync(signedFamoFormPdf!, "famo-forms");
+            booking.Status = BookingStatus.Endorsed;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // Notify FAMO Admins that both documents are ready for verification & fee assessment
+            var adminIds = await _context.UserAccounts
+                .Where(u => u.Role == UserRole.Admin)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = adminId,
+                    Title = "Signed Forms Uploaded (Endorsed)",
+                    Message = $"Booking #{booking.Id} (\"{booking.EventTitle}\" at {booking.Venue?.Name ?? "venue"}) now has both PDFs uploaded and is ready for FAMO assessment.",
+                    LinkUrl = $"/Bookings/Details/{booking.Id}"
+                });
+            }
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Both PDFs uploaded! Your booking is now Endorsed and waiting for FAMO fee assessment.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Helper: Enforces Section 2 required endorsers/approvers per NatureOfActivity
+        private void ValidateRequiredEndorsers(Booking booking)
+        {
+            switch (booking.NatureOfActivity)
+            {
+                case NatureOfActivity.AdministrativeOffice:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Office Director name is required for Administrative Office activities.");
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        ModelState.AddModelError(nameof(booking.ApproverName), "Concerned Vice President name is required.");
+                    break;
+
+                case NatureOfActivity.AcademicRequirement:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Department Chairperson name is required for Academic Requirements.");
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        ModelState.AddModelError(nameof(booking.SecondaryEndorserName), "College Dean name is required for Academic Requirements.");
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Academic Affairs (VPAA) name is required.");
+                    break;
+
+                case NatureOfActivity.StudentOrgNonAcademic:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Organization Adviser name is required for Student Organization activities.");
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        ModelState.AddModelError(nameof(booking.SecondaryEndorserName), "OSS Director name is required for Student Organization activities.");
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Student Affairs & Services (VPSAS) name is required.");
+                    break;
+
+                case NatureOfActivity.ResearchOrExtension:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Office Director name is required for Research/Extension activities.");
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Research, Extension & Development name is required.");
+                    break;
+            }
+        }
+
+        // Helper: Checks that an uploaded file exists, is .pdf, and is <= 10 MB
+        private static string? ValidatePdfFile(IFormFile? file, string label)
+        {
+            const long maxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
+
+            if (file == null || file.Length == 0)
+                return $"Please attach the {label}.";
+
+            if (!Path.GetExtension(file.FileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                return $"{label} must be a PDF (.pdf) file.";
+
+            if (file.Length > maxFileSizeBytes)
+                return $"{label} must be 10 MB or smaller.";
+
+            return null;
+        }
+
+        // Helper: Saves a validated PDF to wwwroot/uploads/{subFolder} and returns its URL path
+        private async Task<string> SavePdfFileAsync(IFormFile file, string subFolder)
+        {
+            string uploadsFolder = Path.Combine(_env.WebRootPath, "uploads", subFolder);
+            Directory.CreateDirectory(uploadsFolder);
+
+            string uniqueFileName = $"{Guid.NewGuid()}.pdf";
+            string physicalPath = Path.Combine(uploadsFolder, uniqueFileName);
+
+            using (var stream = new FileStream(physicalPath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            return $"/uploads/{subFolder}/{uniqueFileName}";
         }
 
         // SELF-CANCEL (Requester): POST /Bookings/Cancel/5
@@ -450,7 +639,7 @@ namespace Venufied_APPDEV.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            if (booking.Status == BookingStatus.Approved)
+            if (booking.Status == BookingStatus.Confirmed)
             {
                 TempData["ErrorMessage"] = $"Booking #{booking.Id} is already approved.";
                 return RedirectToAction(nameof(Details), new { id });
@@ -460,7 +649,7 @@ namespace Venufied_APPDEV.Controllers
             bool hasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
                 b.Id != booking.Id &&
                 b.VenueId == booking.VenueId &&
-                b.Status == BookingStatus.Approved &&
+                b.Status == BookingStatus.Confirmed &&
                 b.StartDateTime < booking.EndDateTime &&
                 b.EndDateTime > booking.StartDateTime);
 
@@ -480,7 +669,7 @@ namespace Venufied_APPDEV.Controllers
 
             booking.FinalTotalFee = effectiveVenueFee + effectiveEnergyFee;
             booking.FamoRemarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
-            booking.Status = BookingStatus.Approved;
+            booking.Status = BookingStatus.Confirmed;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
             _context.Notifications.Add(new Notification
