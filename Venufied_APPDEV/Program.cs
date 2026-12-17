@@ -30,6 +30,7 @@ builder.Services.AddSession(options =>
 });
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+QuestPDF.Settings.UseSystemFonts = true; // Lets the PDF use Arial from Windows
 
 var app = builder.Build();
 
