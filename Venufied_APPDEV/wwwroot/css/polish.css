@@ -262,3 +262,5 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
   .v-brand__symbol { transition: transform .2s ease, filter .2s ease; }
   .v-brand:hover .v-brand__symbol, .v-brand:focus-visible .v-brand__symbol { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 3px 5px rgba(0,0,0,.25)); }
 }
+.v-nav .v-header__register::after { content: none; }
+.v-nav .v-header__register:hover, .v-nav .v-header__register:focus-visible { text-decoration: none; }
