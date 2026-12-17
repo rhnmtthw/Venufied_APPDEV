@@ -1,8 +1,17 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "PUP venue reservations";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="v-home-hero">
+    <p class="v-page-header__eyebrow">Polytechnic University of the Philippines · FAMO</p>
+    <h1>Find the right space for your next activity.</h1>
+    <p>Explore campus venues, check the calendar, and send a booking request to the Facilities Management Office.</p>
+    <div class="v-actions"><a class="v-button v-button--primary" asp-controller="Venues" asp-action="Index">Browse venues</a><a class="v-button v-button--secondary" asp-controller="CalendarEvents" asp-action="Index">View calendar</a></div>
+</section>
+<section class="v-home-steps">
+    <h2>Reserve a venue</h2>
+    <div class="v-directory-grid">
+        <article class="v-card v-card--static"><div class="v-card__body"><h3>Explore venues</h3><p>Find a space that fits your event and review its rental rates.</p></div></article>
+        <article class="v-card v-card--static"><div class="v-card__body"><h3>Send your request</h3><p>Choose a schedule and attach your signed endorsement.</p></div></article>
+        <article class="v-card v-card--static"><div class="v-card__body"><h3>Track FAMO review</h3><p>Follow your request and see the final assessment in your bookings.</p></div></article>
+    </div>
+</section>
