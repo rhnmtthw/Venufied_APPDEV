@@ -100,7 +100,8 @@ namespace Venufied_APPDEV.Services
             bool hasInReviewOverlap = overlappingBookings
                 .Any(b => b.Status == BookingStatus.Pending
                        || b.Status == BookingStatus.Endorsed
-                       || b.Status == BookingStatus.Assessed);
+                       || b.Status == BookingStatus.Assessed
+                       || b.Status == BookingStatus.Paid);
 
             if (hasConfirmedOverlap)
             {
@@ -298,7 +299,8 @@ namespace Venufied_APPDEV.Services
                 .AnyAsync(b => b.VenueId == venueId
                                && (b.Status == BookingStatus.Pending
                                    || b.Status == BookingStatus.Endorsed
-                                   || b.Status == BookingStatus.Assessed)
+                                   || b.Status == BookingStatus.Assessed
+                                   || b.Status == BookingStatus.Paid)
                                && b.StartDateTime < end
                                && b.EndDateTime > start);
 
