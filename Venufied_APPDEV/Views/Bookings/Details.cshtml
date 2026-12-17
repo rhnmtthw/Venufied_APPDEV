@@ -1,22 +1,264 @@
-@model Booking
+﻿@model Booking
 @{
     ViewData["Title"] = Model.EventTitle;
+    bool isAdmin = User.IsInRole("Admin");
+    var competing = ViewBag.CompetingPendingBookings as List<Booking>;
+    var deadline = (DateTime)ViewBag.CancellationDeadline;
+    bool hasFamoAction = ViewBag.CanReturnForReupload == true || ViewBag.CanAssessFees == true
+        || ViewBag.CanVerifyPayment == true || ViewBag.CanConfirm == true || ViewBag.CanReject == true;
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.EventTitle, ["Eyebrow"] = "Booking request" }' />
-<div class="v-stack"><section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Request summary</h2></header><div class="v-card__body v-stack">
-<partial name="_VenufiedStatusBadge" model='Model.Status.ToString()' />
-<dl class="v-facts"><div><dt>Venue</dt><dd>@Model.Venue?.Name</dd></div><div><dt>Requester</dt><dd>@Model.RequestingPartyOrOrg</dd></div><div><dt>Person in charge</dt><dd>@Model.PersonInCharge</dd></div><div><dt>Starts</dt><dd>@Model.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div><div><dt>Ends</dt><dd>@Model.EndDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div><div><dt>Attendees</dt><dd>@Model.ExpectedAttendees</dd></div></dl>
-<p>@Model.Purpose</p>
-@if (Model.HasScheduleConflictWarning) { <p class="v-alert v-alert--warning">Schedule conflict needs FAMO review.</p> }
-@if (Model.HasCapacityWarning) { <p class="v-alert v-alert--warning">The expected attendance exceeds the venue capacity.</p> }
-@if (!string.IsNullOrWhiteSpace(Model.EndorsementPdfPath)) { <p><a href="@Url.Content("~" + Model.EndorsementPdfPath)" target="_blank" rel="noopener noreferrer">View endorsement PDF</a></p> }
-</div></section>
-<section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Fees and remarks</h2></header><div class="v-card__body"><dl class="v-facts"><div><dt>Estimated rental fee</dt><dd>₱@Model.EstimatedVenueRentalFee.ToString("N2") @(Model.IsVenueRentalWaived ? "(waived)" : "")</dd></div><div><dt>Assessed energy fee</dt><dd>@(Model.AssessedEnergyFee.HasValue ? $"₱{Model.AssessedEnergyFee:N2}" : "Awaiting assessment") @(Model.IsEnergyFeeWaived ? "(waived)" : "")</dd></div><div><dt>Final total</dt><dd>@(Model.Status == BookingStatus.Pending ? "Awaiting assessment" : Model.FinalTotalFee.HasValue ? $"₱{Model.FinalTotalFee:N2}" : "Not assessed")</dd></div></dl><h3>FAMO remarks</h3><p>@(Model.FamoRemarks ?? "No remarks yet.")</p></div></section>
-@if (User.IsInRole("Admin") && Model.Status == BookingStatus.Pending) {
-<section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">FAMO review</h2></header><div class="v-card__body v-stack">
-<form asp-action="Approve" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Approve this booking request?"><div class="v-field"><label for="assessedEnergyFee">Assessed energy fee (PHP)</label><input class="v-input" id="assessedEnergyFee" name="assessedEnergyFee" type="number" min="0" step="0.01" /></div><label><input type="checkbox" name="waiveVenueRental" value="true" /> Waive venue rental</label><label><input type="checkbox" name="waiveEnergyFee" value="true" /> Waive energy fee</label><div class="v-field"><label for="approveRemarks">Remarks (optional)</label><textarea class="v-textarea" id="approveRemarks" name="famoRemarks" maxlength="500"></textarea></div><button class="v-button v-button--primary" type="submit">Approve request</button></form>
-<form asp-action="Reject" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Reject this booking request?"><div class="v-field"><label for="rejectRemarks">Reason for rejection</label><textarea class="v-textarea" id="rejectRemarks" name="famoRemarks" maxlength="500" required></textarea></div><button class="v-button v-button--danger" type="submit">Reject request</button></form>
-</div></section>
+<div class="v-stack">
+
+    @* PROGRESS + CANCELLATION COUNTDOWN *@
+    <section class="card-app v-card v-card--static">
+        <header class="v-card__header"><h2 class="v-card__title">Progress</h2></header>
+        <div class="v-card__body v-stack">
+            <partial name="_BookingStepper" model="Model" />
+            @if (ViewBag.CanUserCancel == true)
+            {
+                <p data-cancel-deadline="@deadline.ToString("yyyy-MM-ddTHH:mm:ss")">You can cancel this booking until @deadline.ToString("MMM d, yyyy h:mm tt").</p>
+            }
+        </div>
+    </section>
+
+    @* REQUEST SUMMARY *@
+    <section class="card-app v-card v-card--static">
+        <header class="v-card__header"><h2 class="v-card__title">Request summary</h2></header>
+        <div class="v-card__body v-stack">
+            <dl class="v-facts">
+                <div><dt>Venue</dt><dd>@Model.Venue?.Name</dd></div>
+                <div><dt>Requester</dt><dd>@Model.RequestingPartyOrOrg</dd></div>
+                <div><dt>Person in charge</dt><dd>@Model.PersonInCharge</dd></div>
+                <div><dt>Start</dt><dd>@Model.StartDateTime.ToString("MMM d, yyyy h:mm tt")</dd></div>
+                <div><dt>End</dt><dd>@Model.EndDateTime.ToString("MMM d, yyyy h:mm tt")</dd></div>
+                <div><dt>Expected attendees</dt><dd>@Model.ExpectedAttendees.ToString("N0")</dd></div>
+            </dl>
+            <p>@Model.Purpose</p>
+            @if (Model.EquipmentItems.Any())
+            {
+                <div>
+                    <h3>Electrical equipment</h3>
+                    <ul>
+                        @foreach (var item in Model.EquipmentItems)
+                        {
+                            <li>@item.ItemName: @item.Wattage W for @item.HoursUsed.ToString("0.##") hour(s)</li>
+                        }
+                    </ul>
+                </div>
+            }
+            @if (Model.HasScheduleConflictWarning) { <p class="v-alert v-alert--warning">Schedule conflict needs FAMO review.</p> }
+            @if (Model.HasCapacityWarning) { <p class="v-alert v-alert--warning">The expected attendance exceeds the venue capacity.</p> }
+        </div>
+    </section>
+
+    @* DOCUMENTS *@
+    <section class="card-app v-card v-card--static">
+        <header class="v-card__header"><h2 class="v-card__title">Documents</h2></header>
+        <div class="v-card__body v-stack">
+            <p><a class="v-button v-button--secondary" asp-action="DownloadFamoForm" asp-route-id="@Model.Id">Download pre-filled FaMO form</a></p>
+
+            @if (!string.IsNullOrWhiteSpace(Model.ApprovedEventRequestPdfPath))
+            {
+                <p><a href="@Url.Content("~" + Model.ApprovedEventRequestPdfPath)" target="_blank" rel="noopener noreferrer">View approved event request PDF</a></p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.EndorsementPdfPath))
+            {
+                <p><a href="@Url.Content("~" + Model.EndorsementPdfPath)" target="_blank" rel="noopener noreferrer">View signed FaMO form PDF</a></p>
+            }
+
+            @if (!isAdmin && Model.Status == BookingStatus.Pending)
+            {
+                <form asp-action="UploadSignedForms" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" asp-antiforgery="true" class="v-stack">
+                    <div class="v-field">
+                        <label class="v-field__label" for="approvedEventRequestPdf">Approved event request (PDF, up to 10 MB)</label>
+                        <input class="v-input" id="approvedEventRequestPdf" name="approvedEventRequestPdf" type="file" accept=".pdf" required />
+                    </div>
+                    <div class="v-field">
+                        <label class="v-field__label" for="signedFamoFormPdf">Signed FaMO form and joint certification (PDF, up to 10 MB)</label>
+                        <input class="v-input" id="signedFamoFormPdf" name="signedFamoFormPdf" type="file" accept=".pdf" required />
+                    </div>
+                    <div class="v-actions"><button class="v-button v-button--primary" type="submit">Upload both PDFs</button></div>
+                </form>
+            }
+        </div>
+    </section>
+
+    @* FEES, PAYMENT AND REMARKS *@
+    <section class="card-app v-card v-card--static">
+        <header class="v-card__header"><h2 class="v-card__title">Fees and remarks</h2></header>
+        <div class="v-card__body v-stack">
+            <dl class="v-facts">
+                <div><dt>Estimated rental fee</dt><dd>₱@Model.EstimatedVenueRentalFee.ToString("N2")</dd></div>
+                <div><dt>Assessed rental fee</dt><dd>@(Model.AssessedVenueRentalFee.HasValue ? $"₱{Model.AssessedVenueRentalFee:N2}" : "Awaiting assessment") @(Model.IsVenueRentalWaived ? "(waived)" : "")</dd></div>
+                <div><dt>Assessed energy fee</dt><dd>@(Model.AssessedEnergyFee.HasValue ? $"₱{Model.AssessedEnergyFee:N2}" : "Awaiting assessment") @(Model.IsEnergyFeeWaived ? "(waived)" : "")</dd></div>
+                <div><dt>Final total</dt><dd>@(Model.FinalTotalFee.HasValue ? $"₱{Model.FinalTotalFee:N2}" : "Awaiting assessment")</dd></div>
+                @if (!string.IsNullOrWhiteSpace(Model.OfficialReceiptNumber))
+                {
+                    <div><dt>O.R. number</dt><dd>@Model.OfficialReceiptNumber</dd></div>
+                    <div><dt>O.R. date</dt><dd>@Model.OfficialReceiptDate?.ToString("MMM d, yyyy")</dd></div>
+                }
+            </dl>
+            <div>
+                <h3>FAMO remarks</h3>
+                <p>@(Model.FamoRemarks ?? "No remarks yet.")</p>
+            </div>
+
+            @if (ViewBag.CanSubmitPayment == true)
+            {
+                <form asp-action="SubmitPayment" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack">
+                    <h3>Submit your payment details</h3>
+                    <div class="v-field">
+                        <label class="v-field__label" for="officialReceiptNumber">Official Receipt number</label>
+                        <input class="v-input" id="officialReceiptNumber" name="officialReceiptNumber" type="text" maxlength="50" value="@Model.OfficialReceiptNumber" required />
+                    </div>
+                    <div class="v-field">
+                        <label class="v-field__label" for="officialReceiptDate">Official Receipt date</label>
+                        <input class="v-input" id="officialReceiptDate" name="officialReceiptDate" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" value="@Model.OfficialReceiptDate?.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="v-actions"><button class="v-button v-button--primary" type="submit">Submit payment details</button></div>
+                </form>
+            }
+        </div>
+    </section>
+
+    @* FAMO REVIEW: each form appears only at its own stage *@
+    @if (hasFamoAction)
+    {
+        <section class="card-app v-card v-card--static">
+            <header class="v-card__header"><h2 class="v-card__title">FAMO review</h2></header>
+            <div class="v-card__body v-stack">
+                @if (ViewBag.HasApprovedOverlap == true)
+                {
+                    <p class="v-alert v-alert--error">Another confirmed booking already uses this venue and time.</p>
+                }
+                @if (competing != null && competing.Count > 0)
+                {
+                    <div class="v-alert v-alert--warning">
+                        <div>
+                            <strong>@competing.Count other request(s) want this slot. Confirming this booking will reject them:</strong>
+                            <ul>
+                                @foreach (var other in competing)
+                                {
+                                    <li><a asp-action="Details" asp-route-id="@other.Id">#@other.Id @other.EventTitle</a> (@(other.Status == BookingStatus.Pending ? "Submitted" : other.Status.ToString()))</li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Status == BookingStatus.Pending)
+                {
+                    <p>Waiting for the requester to upload both signed PDFs.</p>
+                }
+                @if (Model.Status == BookingStatus.Assessed && ViewBag.CanVerifyPayment != true && ViewBag.CanConfirm != true)
+                {
+                    <p>Waiting for the requester to submit their Official Receipt details.</p>
+                }
+
+                @if (ViewBag.CanAssessFees == true)
+                {
+                    <form asp-action="AssessFees" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Save this fee assessment?">
+                        <h3>Assess fees</h3>
+                        <div class="v-field">
+                            <label class="v-field__label" for="assessedVenueRentalFee">Venue rental fee (₱)</label>
+                            <input class="v-input" id="assessedVenueRentalFee" name="assessedVenueRentalFee" type="number" min="0" max="1000000" step="0.01" value="@Model.EstimatedVenueRentalFee.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                        </div>
+                        <label class="v-choice"><input type="checkbox" name="waiveVenueRental" value="true" /> Waive venue rental fee</label>
+                        <div class="v-field">
+                            <label class="v-field__label" for="assessedEnergyFee">Energy fee (₱)</label>
+                            <input class="v-input" id="assessedEnergyFee" name="assessedEnergyFee" type="number" min="0" max="1000000" step="0.01" />
+                        </div>
+                        <label class="v-choice"><input type="checkbox" name="waiveEnergyFee" value="true" /> Waive energy fee</label>
+                        <div class="v-field">
+                            <label class="v-field__label" for="assessRemarks">Remarks (optional)</label>
+                            <textarea class="v-textarea" id="assessRemarks" name="famoRemarks" rows="2" maxlength="500"></textarea>
+                        </div>
+                        <div class="v-actions"><button class="v-button v-button--primary" type="submit">Save assessment</button></div>
+                    </form>
+                }
+
+                @if (ViewBag.CanVerifyPayment == true)
+                {
+                    <form asp-action="VerifyPayment" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Mark this payment as verified?">
+                        <h3>Verify payment</h3>
+                        <p>O.R. No. <strong>@Model.OfficialReceiptNumber</strong>, dated @Model.OfficialReceiptDate?.ToString("MMM d, yyyy"), for <strong>₱@Model.FinalTotalFee?.ToString("N2")</strong>.</p>
+                        <div class="v-actions"><button class="v-button v-button--primary" type="submit">Verify payment</button></div>
+                    </form>
+                }
+
+                @if (ViewBag.CanConfirm == true)
+                {
+                    <form asp-action="Confirm" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Confirm this booking? Competing requests will be rejected.">
+                        <h3>Final confirmation</h3>
+                        <div class="v-actions"><button class="v-button v-button--primary" type="submit">Confirm booking</button></div>
+                    </form>
+                }
+
+                @if (ViewBag.CanReturnForReupload == true)
+                {
+                    <form asp-action="ReturnForReupload" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Return this booking for re-upload?">
+                        <h3>Return for re-upload</h3>
+                        <div class="v-field">
+                            <label class="v-field__label" for="returnRemarks">What needs to be fixed?</label>
+                            <textarea class="v-textarea" id="returnRemarks" name="famoRemarks" rows="2" maxlength="500" required></textarea>
+                        </div>
+                        <div class="v-actions"><button class="v-button v-button--secondary" type="submit">Return for re-upload</button></div>
+                    </form>
+                }
+
+                @if (ViewBag.CanReject == true)
+                {
+                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Reject this booking request?">
+                        <h3>Reject</h3>
+                        <div class="v-field">
+                            <label class="v-field__label" for="rejectRemarks">Reason for rejection</label>
+                            <textarea class="v-textarea" id="rejectRemarks" name="famoRemarks" rows="2" maxlength="500" required></textarea>
+                        </div>
+                        <div class="v-actions"><button class="v-button v-button--danger" type="submit">Reject booking</button></div>
+                    </form>
+                }
+            </div>
+        </section>
+    }
+
+    <div class="v-actions">
+        <a class="v-button v-button--secondary" asp-action="Index">Back to bookings</a>
+        @if (ViewBag.CanUserCancel == true)
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Cancel this booking? This cannot be undone.">
+                <button class="v-button v-button--danger" type="submit">Cancel booking</button>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const text = document.querySelector("[data-cancel-deadline]");
+            if (!text) return;
+
+            const deadline = new Date(text.dataset.cancelDeadline);
+            const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+            function update() {
+                const minutesLeft = Math.floor((deadline - new Date()) / 60000);
+                if (minutesLeft <= 0) {
+                    text.textContent = "The cancellation period for this booking has ended.";
+                    return;
+                }
+                const days = Math.floor(minutesLeft / 1440);
+                const hours = Math.floor((minutesLeft % 1440) / 60);
+                const minutes = minutesLeft % 60;
+                const left = days > 0
+                    ? `${plural(days, "day")}, ${plural(hours, "hour")}`
+                    : `${plural(hours, "hour")}, ${plural(minutes, "minute")}`;
+                text.textContent = `You can cancel this booking for ${left} more.`;
+            }
+
+            update();
+            setInterval(update, 30000);
+        })();
+    </script>
 }
-<div class="v-actions"><a class="v-button v-button--secondary" asp-action="Index">Back to bookings</a>
-@if (Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Confirmed) { <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Cancel this booking? Cancellation requires at least 48 hours before the start time."><button class="v-button v-button--danger" type="submit">Cancel booking</button></form> }</div></div>

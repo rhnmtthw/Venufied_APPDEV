@@ -1,10 +1,15 @@
 (() => {
  const form = document.querySelector("[data-booking-create]"); if (!form) return;
  const file = form.querySelector("#endorsementPdf"), zone = form.querySelector("[data-pdf-zone]"), feedback = form.querySelector("#pdf-feedback");
+ if (file) {
  function checkFile() { const selected = file.files[0]; file.setCustomValidity(selected && !selected.name.toLowerCase().endsWith(".pdf") ? "Choose a PDF file." : ""); feedback.textContent = selected ? selected.name + " · " + (selected.size / 1024).toFixed(1) + " KB" : ""; }
  file.addEventListener("change", checkFile);
  ["dragenter","dragover"].forEach(type => zone.addEventListener(type, event => event.preventDefault()));
  zone.addEventListener("drop", event => { event.preventDefault(); if (event.dataTransfer.files.length) { file.files = event.dataTransfer.files; checkFile(); } });
+ }
+ const equipment = form.querySelector("[data-equipment-list]"), row = form.querySelector("[data-equipment-row]");
+ form.querySelector("[data-add-equipment]")?.addEventListener("click", () => equipment.append(row.content.cloneNode(true)));
+ equipment?.addEventListener("click", event => { if (event.target.closest("[data-remove-equipment]")) event.target.closest("[data-equipment-item]").remove(); });
  const venue = form.querySelector("#VenueId"), start = form.querySelector("#StartDateTime"), end = form.querySelector("#EndDateTime"), estimate = form.querySelector("[data-estimate]");
  let rates = new Map();
  function update() {

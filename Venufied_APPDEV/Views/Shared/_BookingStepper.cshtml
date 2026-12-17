@@ -1,0 +1,51 @@
+﻿@model Booking
+@{
+    // Display order of the stages. Do NOT use the enum numbers: Paid is 7 but comes before Confirmed
+    var stages = new[]
+    {
+        (Status: BookingStatus.Pending, Label: "Submitted"),
+        (Status: BookingStatus.Endorsed, Label: "Endorsed"),
+        (Status: BookingStatus.Assessed, Label: "Assessed"),
+        (Status: BookingStatus.Paid, Label: "Paid"),
+        (Status: BookingStatus.Confirmed, Label: "Confirmed")
+    };
+    int currentIndex = Array.FindIndex(stages, s => s.Status == Model.Status);
+    bool isFinished = Model.Status == BookingStatus.Confirmed;
+}
+@if (currentIndex < 0)
+{
+    <p class="v-alert v-alert--@(Model.Status == BookingStatus.Rejected ? "error" : "warning")" role="status">
+        <strong>@(Model.Status == BookingStatus.Rejected ? "This booking was rejected by FAMO." : "This booking was cancelled.")</strong>
+    </p>
+}
+else
+{
+    <style>
+        .v-stepper__item--upcoming .v-stepper__number {
+            background: #fff !important;
+            color: #6b6b6b !important;
+            border: 1px solid #b5b5b5 !important;
+            box-shadow: none !important;
+        }
+    </style>
+    <div class="v-stepper">
+        <ol class="v-stepper__list" aria-label="Booking progress">
+            @for (int i = 0; i < stages.Length; i++)
+            {
+                bool isSkipped = stages[i].Status == BookingStatus.Paid && Model.FinalTotalFee == 0;
+                bool isComplete = !isSkipped && (i < currentIndex || isFinished);
+                bool isCurrent = i == currentIndex && !isFinished;
+                string stateClass = isComplete ? "v-stepper__item--complete" : isCurrent ? "v-stepper__item--current" : "v-stepper__item--upcoming";
+
+                <li class="v-stepper__item @stateClass" aria-current="@(isCurrent ? "step" : null)">
+                    <span class="v-stepper__number">@(isSkipped ? "–" : isComplete ? "✓" : (i + 1).ToString())</span>
+                    <span class="v-stepper__label">@stages[i].Label@(isSkipped ? " (skipped)" : "")</span>
+                </li>
+                @if (i < stages.Length - 1)
+                {
+                    <li class="v-stepper__connector" aria-hidden="true"><span></span></li>
+                }
+            }
+        </ol>
+    </div>
+}
