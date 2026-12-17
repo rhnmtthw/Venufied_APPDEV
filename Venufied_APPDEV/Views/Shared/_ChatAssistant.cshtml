@@ -1,0 +1,18 @@
+<div class="v-chat" data-chat data-chat-url="@Url.Action("Ask", "Chat")">
+    <button class="v-chat__launcher" type="button" aria-label="Open chat assistant" data-chat-open>
+        <span aria-hidden="true">✦</span>
+    </button>
+    <dialog class="v-chat__dialog" aria-labelledby="chat-title" data-chat-dialog>
+        <header class="v-chat__header"><h2 id="chat-title">Venue assistant</h2><button type="button" aria-label="Close chat assistant" data-chat-close>×</button></header>
+        <div class="v-chat__messages" aria-live="polite" aria-relevant="additions" data-chat-messages>
+            <p class="v-chat__bubble v-chat__bubble--bot">Ask about venues, capacity, amenities, or availability.</p>
+        </div>
+        <p class="v-chat__typing" role="status" data-chat-typing hidden>Assistant is typing…</p>
+        <form class="v-chat__form" method="post" data-chat-form>
+            @Html.AntiForgeryToken()
+            <label class="v-sr-only" for="chat-message">Your message</label>
+            <input class="v-input" id="chat-message" name="message" maxlength="1000" placeholder="Ask a question" autocomplete="off" required />
+            <button class="v-button v-button--primary" type="submit">Send</button>
+        </form>
+    </dialog>
+</div>

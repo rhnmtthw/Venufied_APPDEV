@@ -25,7 +25,6 @@
         <div class="v-header__inner">
             <a class="v-brand" asp-controller="Home" asp-action="Index">
 
-                <img class="v-brand__symbol" src="~/images/venufied-symbol.svg" asp-append-version="true" alt="" width="40" height="40" aria-hidden="true" />
                 <span class="v-brand__text"><span class="v-brand__title">Venufied</span>
                 <span class="v-brand__tagline">Venue Reservation System</span></span>
             </a>
@@ -54,6 +53,7 @@
             <div class="v-header__auth">
                 @if (signedIn)
                 {
+                    <partial name="_Notifications" />
                     <details class="v-user-menu" data-user-menu>
                         <summary class="v-user-menu__trigger">
                             <span class="v-user-menu__name">@User.Identity?.Name</span>
@@ -93,10 +93,13 @@
         </div>
     </footer>
     <partial name="_ConfirmModal" />
+    <partial name="_ChatAssistant" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" defer></script>
     <script src="~/js/site.js" defer asp-append-version="true"></script>
     <script src="~/js/venufied.js" defer asp-append-version="true"></script>
+    <script src="~/js/notifications.js" defer asp-append-version="true"></script>
+    <script src="~/js/chat.js" defer asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

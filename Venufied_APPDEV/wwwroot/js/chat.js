@@ -1,0 +1,50 @@
+(() => {
+  const widget = document.querySelector("[data-chat]");
+  if (!widget) return;
+  const dialog = widget.querySelector("[data-chat-dialog]");
+  const opener = widget.querySelector("[data-chat-open]");
+  const messages = widget.querySelector("[data-chat-messages]");
+  const form = widget.querySelector("[data-chat-form]");
+  const input = form.elements.message;
+  const typing = widget.querySelector("[data-chat-typing]");
+
+  opener.addEventListener("click", () => { dialog.showModal(); input.focus(); });
+  widget.querySelector("[data-chat-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => opener.focus());
+
+  const addMessage = (text, role) => {
+    const message = document.createElement("p");
+    message.className = "v-chat__bubble v-chat__bubble--" + role;
+    message.textContent = text;
+    messages.append(message);
+    messages.scrollTop = messages.scrollHeight;
+  };
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || form.dataset.sending === "true") return;
+    form.dataset.sending = "true";
+    addMessage(text, "user");
+    input.value = "";
+    typing.hidden = false;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const response = await fetch(widget.dataset.chatUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", RequestVerificationToken: form.querySelector('input[name="__RequestVerificationToken"]').value },
+        body: JSON.stringify({ message: text })
+      });
+      if (!response.ok) throw new Error("Chat unavailable");
+      const result = await response.json();
+      addMessage(result.reply || "No response was returned. Please try again.", "bot");
+    } catch {
+      addMessage("The assistant could not respond. Please try again.", "bot");
+    } finally {
+      typing.hidden = true;
+      button.disabled = false;
+      delete form.dataset.sending;
+      if (dialog.open) input.focus();
+    }
+  });
+})();

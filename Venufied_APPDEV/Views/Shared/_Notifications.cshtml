@@ -1,0 +1,15 @@
+<details class="v-user-menu v-notifications" data-notifications
+         data-latest-url="@Url.Action("GetLatest", "Notifications")"
+         data-read-url="@Url.Action("MarkAsRead", "Notifications")"
+         data-read-all-url="@Url.Action("MarkAllAsRead", "Notifications")">
+    <summary class="v-notifications__trigger" aria-label="Notifications">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-9ZM10 20h4"/></svg><span class="v-notifications__count" data-unread-count hidden></span>
+        <span class="v-sr-only" data-notification-label>Notifications</span>
+    </summary>
+    <div class="v-user-menu__dropdown v-notifications__panel">
+        <div class="v-notifications__heading"><strong>Notifications</strong><button type="button" data-read-all>Mark all as read</button></div>
+        <p role="status" data-notifications-status>Loading notifications…</p>
+        <ul class="v-notifications__list" data-notifications-list></ul>
+        @Html.AntiForgeryToken()
+    </div>
+</details>
