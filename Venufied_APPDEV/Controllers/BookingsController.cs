@@ -127,6 +127,8 @@ namespace Venufied_APPDEV.Controllers
             // Tell the view which buttons and forms to show
             ViewBag.CancellationDeadline = _bookingService.GetCancellationDeadline(booking);
             ViewBag.CanUserCancel = isOwner && _bookingService.CanUserCancel(booking, DateTime.Now);
+            ViewBag.CanEdit = isOwner && _bookingService.CanUserEdit(booking);
+            ViewBag.CanDelete = isOwner && _bookingService.CanUserDelete(booking);
             ViewBag.CanSubmitPayment = isOwner && _bookingService.CanSubmitPayment(booking);
 
             ViewBag.CanReturnForReupload = isAdmin && _bookingService.CanReturnForReupload(booking);
@@ -347,31 +349,9 @@ namespace Venufied_APPDEV.Controllers
             }
 
             // 5. Attach any electrical equipment items listed by the requester
-            if (equipNames != null)
+            foreach (var item in BuildEquipmentItems(equipNames, equipWattages, equipHours))
             {
-                for (int i = 0; i < equipNames.Length; i++)
-                {
-                    string name = (equipNames[i] ?? string.Empty).Trim();
-                    if (string.IsNullOrWhiteSpace(name))
-                    {
-                        continue; // Skip blank rows
-                    }
-
-                    int wattage = (equipWattages != null && i < equipWattages.Length && equipWattages[i] > 0)
-                        ? equipWattages[i]
-                        : 1;
-
-                    decimal hours = (equipHours != null && i < equipHours.Length && equipHours[i] >= 0.5m)
-                        ? equipHours[i]
-                        : 1m;
-
-                    booking.EquipmentItems.Add(new BookingEquipment
-                    {
-                        ItemName = name,
-                        Wattage = wattage,
-                        HoursUsed = hours
-                    });
-                }
+                booking.EquipmentItems.Add(item);
             }
 
             // 6. Evaluate schedule, holiday, and capacity warnings
@@ -425,6 +405,232 @@ namespace Venufied_APPDEV.Controllers
 
             TempData["SuccessMessage"] = "Booking submitted! Download your pre-filled FaMO PDF below, collect signatures, and upload both required PDFs.";
             return RedirectToAction(nameof(Details), new { id = booking.Id });
+        }
+
+        // EDIT (Show Form): GET /Bookings/Edit/5
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var booking = await _context.Bookings
+                .Include(b => b.EquipmentItems)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsBookingOwner(booking))
+            {
+                return Forbid();
+            }
+
+            if (!_bookingService.CanUserEdit(booking))
+            {
+                TempData["ErrorMessage"] = "A booking can only be edited before its signed PDFs are uploaded.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            await LoadRentableVenuesDropdownAsync(booking.VenueId);
+            return View(booking);
+        }
+
+        // EDIT (Save Changes): POST /Bookings/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            Booking input,
+            string[]? equipNames,
+            int[]? equipWattages,
+            decimal[]? equipHours)
+        {
+            // 1. Load the saved booking. "input" only holds what the user typed
+            var booking = await _context.Bookings
+                .Include(b => b.EquipmentItems)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the owner and the stage
+            if (!IsBookingOwner(booking))
+            {
+                return Forbid();
+            }
+
+            if (!_bookingService.CanUserEdit(booking))
+            {
+                TempData["ErrorMessage"] = "A booking can only be edited before its signed PDFs are uploaded.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Check the input with the same rules as Create
+            ValidateRequiredEndorsers(input);
+
+            var venue = await _context.Venues
+                .FirstOrDefaultAsync(v => v.Id == input.VenueId && v.IsRentable);
+
+            decimal estimatedFee = 0m;
+            if (venue == null)
+            {
+                ModelState.AddModelError("VenueId", "Please select a valid, rentable PUP venue.");
+            }
+            else
+            {
+                var feeResult = _bookingService.CalculateEstimatedVenueFee(
+                    venue, input.StartDateTime, input.EndDateTime);
+
+                if (!feeResult.IsValid)
+                {
+                    ModelState.AddModelError("EndDateTime", feeResult.ErrorMessage!);
+                }
+
+                estimatedFee = feeResult.EstimatedFee;
+            }
+
+            var equipmentItems = BuildEquipmentItems(equipNames, equipWattages, equipHours);
+
+            if (venue == null || !ModelState.IsValid)
+            {
+                input.Id = id;
+                input.EquipmentItems = equipmentItems;
+                await LoadRentableVenuesDropdownAsync(input.VenueId);
+                return View(input);
+            }
+
+            // 4. Copy only the fields a user may change. Status, fees and receipts are never taken from the form
+            booking.RequestingPartyOrOrg = input.RequestingPartyOrOrg;
+            booking.PersonInCharge = input.PersonInCharge;
+            booking.Position = input.Position;
+            booking.ContactNumber = input.ContactNumber;
+            booking.NatureOfActivity = input.NatureOfActivity;
+            booking.EventTitle = input.EventTitle;
+            booking.Purpose = input.Purpose;
+            booking.VenueId = input.VenueId;
+            booking.StartDateTime = input.StartDateTime;
+            booking.EndDateTime = input.EndDateTime;
+            booking.ExpectedAttendees = input.ExpectedAttendees;
+            booking.EndorserOrAdviserName = input.EndorserOrAdviserName;
+            booking.SecondaryEndorserName = input.SecondaryEndorserName;
+            booking.ApproverName = input.ApproverName;
+            booking.EventHeadOrganizerName = input.EventHeadOrganizerName;
+            booking.FacultyAdviserName = input.FacultyAdviserName;
+            booking.DepartmentChairpersonName = input.DepartmentChairpersonName;
+            booking.CollegeDeanName = input.CollegeDeanName;
+
+            // Replace the old equipment list with the new one
+            booking.EquipmentItems.Clear();
+            foreach (var item in equipmentItems)
+            {
+                booking.EquipmentItems.Add(item);
+            }
+
+            // 5. Recalculate the estimate and warnings, ignoring this booking itself
+            booking.EstimatedVenueRentalFee = estimatedFee;
+
+            var warningResult = await _bookingService.EvaluateBookingWarningsAsync(
+                venue, booking.StartDateTime, booking.EndDateTime, booking.ExpectedAttendees, ignoreBookingId: booking.Id);
+
+            booking.HasScheduleConflictWarning = warningResult.HasScheduleConflict;
+            booking.HasCapacityWarning = warningResult.HasCapacityWarning;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 6. Save
+            await _context.SaveChangesAsync();
+
+            if (warningResult.WarningMessages.Any())
+            {
+                TempData["WarningMessage"] = string.Join(" ", warningResult.WarningMessages);
+            }
+
+            TempData["SuccessMessage"] = "Booking updated. Download the FaMO form again, because your old copy has the previous details.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // DELETE (Permanent): POST /Bookings/Delete/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsBookingOwner(booking))
+            {
+                return Forbid();
+            }
+
+            if (!_bookingService.CanUserDelete(booking))
+            {
+                TempData["ErrorMessage"] = "Only submitted or cancelled bookings without a payment can be deleted.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // Remove notifications that would link to a page that no longer exists
+            string detailsUrl = $"/Bookings/Details/{booking.Id}";
+            var oldNotifications = await _context.Notifications
+                .Where(n => n.LinkUrl == detailsUrl)
+                .ToListAsync();
+
+            _context.Notifications.RemoveRange(oldNotifications);
+            _context.Bookings.Remove(booking); // Its equipment items are deleted with it (cascade)
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Booking \"{booking.EventTitle}\" was deleted.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Helper: True if the logged-in user made this booking
+        private bool IsBookingOwner(Booking booking)
+        {
+            return int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int currentUserId)
+                && booking.UserAccountId == currentUserId;
+        }
+
+        // Helper: Turns the posted equipment rows into BookingEquipment items (shared by Create and Edit)
+        private static List<BookingEquipment> BuildEquipmentItems(
+            string[]? equipNames,
+            int[]? equipWattages,
+            decimal[]? equipHours)
+        {
+            var items = new List<BookingEquipment>();
+
+            if (equipNames == null)
+            {
+                return items;
+            }
+
+            for (int i = 0; i < equipNames.Length; i++)
+            {
+                string name = (equipNames[i] ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue; // Skip blank rows
+                }
+
+                int wattage = (equipWattages != null && i < equipWattages.Length && equipWattages[i] > 0)
+                    ? equipWattages[i]
+                    : 1;
+
+                decimal hours = (equipHours != null && i < equipHours.Length && equipHours[i] >= 0.5m)
+                    ? equipHours[i]
+                    : 1m;
+
+                items.Add(new BookingEquipment
+                {
+                    ItemName = name,
+                    Wattage = wattage,
+                    HoursUsed = hours
+                });
+            }
+
+            return items;
         }
 
         // UPLOAD 2 REQUIRED PDFs (Pending -> Endorsed)

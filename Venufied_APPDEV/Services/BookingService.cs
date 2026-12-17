@@ -30,6 +30,19 @@ namespace Venufied_APPDEV.Services
             return now < GetCancellationDeadline(booking);
         }
 
+        // Once the signed PDFs are uploaded, the booking must keep matching the paper form
+        public bool CanUserEdit(Booking booking)
+        {
+            return booking.Status == BookingStatus.Pending;
+        }
+
+        // Bookings with an Official Receipt are kept because they are payment records
+        public bool CanUserDelete(Booking booking)
+        {
+            return (booking.Status == BookingStatus.Pending || booking.Status == BookingStatus.Cancelled)
+                && string.IsNullOrWhiteSpace(booking.OfficialReceiptNumber);
+        }
+
         public bool CanReturnForReupload(Booking booking)
         {
             return booking.Status == BookingStatus.Endorsed;
