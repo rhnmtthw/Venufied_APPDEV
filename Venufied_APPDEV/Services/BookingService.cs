@@ -13,6 +13,23 @@ namespace Venufied_APPDEV.Services
             _context = context;
         }
 
+        private const int CancellationCutoffHours = 48;
+
+        public DateTime GetCancellationDeadline(Booking booking)
+        {
+            return booking.StartDateTime.AddHours(-CancellationCutoffHours);
+        }
+
+        public bool CanUserCancel(Booking booking, DateTime now)
+        {
+            if (booking.Status == BookingStatus.Cancelled || booking.Status == BookingStatus.Rejected)
+            {
+                return false;
+            }
+
+            return now < GetCancellationDeadline(booking);
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {

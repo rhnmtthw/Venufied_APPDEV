@@ -596,10 +596,9 @@ namespace Venufied_APPDEV.Controllers
             }
 
             // Requester can only self-cancel at least 48 hours before StartDateTime
-            TimeSpan timeUntilStart = booking.StartDateTime - DateTime.Now;
-            if (timeUntilStart.TotalHours < 48)
+            if (!_bookingService.CanUserCancel(booking, DateTime.Now))
             {
-                TempData["ErrorMessage"] = "Self-cancellation is only allowed at least 48 hours before the scheduled start time. Please contact FAMO directly.";
+                TempData["ErrorMessage"] = "Self-cancellation is only allowed at least 48 hours ...";
                 return RedirectToAction(nameof(Index));
             }
 
