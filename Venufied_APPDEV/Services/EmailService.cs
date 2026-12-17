@@ -87,7 +87,8 @@ namespace Venufied_APPDEV.Services
             DateTime endDateTime,
             string status,
             decimal? finalTotalFee,
-            string? famoRemarks)
+            string? famoRemarks,
+            string? recommendationsSummary = null)
         {
             bool isApproved = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
             string badgeColor = isApproved ? "#198754" : "#dc3545";
@@ -106,6 +107,15 @@ namespace Venufied_APPDEV.Services
                   """
                 : string.Empty;
 
+            string recommendationsBlock = string.IsNullOrWhiteSpace(recommendationsSummary)
+                ? string.Empty
+                : $"""
+                  <div style="background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 10px 14px; margin: 14px 0;">
+                      <strong>Suggested Alternatives:</strong><br />
+                      {WebUtility.HtmlEncode(recommendationsSummary)}
+                  </div>
+                  """;
+
             string subject = $"Venufied Booking {status}: {eventTitle}";
             string body = $"""
                 <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
@@ -123,6 +133,7 @@ namespace Venufied_APPDEV.Services
                     <p><strong>Schedule:</strong> {schedule}</p>
                     {feeRow}
                     {remarksBlock}
+                    {recommendationsBlock}
                     <p style="font-size: 12px; color: #666; margin-top: 20px;">
                         Log in to Venufied to view your full booking details.
                     </p>

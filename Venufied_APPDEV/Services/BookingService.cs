@@ -67,7 +67,6 @@ namespace Venufied_APPDEV.Services
             var warnings = new List<string>();
             bool hasScheduleConflict = false;
 
-            // 1. Check overlapping Pending or Approved bookings for the same venue
             var overlappingBookings = await _context.Bookings
                 .Where(b => b.VenueId == venue.Id
                     && (ignoreBookingId == null || b.Id != ignoreBookingId.Value)
@@ -82,7 +81,6 @@ namespace Venufied_APPDEV.Services
                 warnings.Add("Schedule warning: Another pending or approved booking overlaps this time slot for this venue.");
             }
 
-            // 2. Check CalendarEvents (holidays/university events) that block venues
             var blockingEvents = await _context.CalendarEvents
                 .Where(c => c.BlocksVenues
                     && (c.VenueId == null || c.VenueId == venue.Id)
@@ -96,7 +94,6 @@ namespace Venufied_APPDEV.Services
                 warnings.Add("Calendar warning: A holiday or university event with venue blocking overlaps this schedule.");
             }
 
-            // 3. Check if expected attendees exceed venue capacity
             bool hasCapacityWarning = expectedAttendees > venue.Capacity;
             if (hasCapacityWarning)
             {
@@ -104,6 +101,193 @@ namespace Venufied_APPDEV.Services
             }
 
             return (hasScheduleConflict, hasCapacityWarning, warnings);
+        }
+
+        // 1. SAME VENUE, OTHER TIMES 
+        public async Task<List<FreeTimeSlot>> GetFreeSlotsAsync(int venueId, DateTime date)
+        {
+            DateTime dayStart = date.Date.AddHours(8);  // 8:00 AM
+            DateTime dayEnd = date.Date.AddHours(17);   // 5:00 PM
+
+            var blockingEvents = await _context.CalendarEvents
+                .Where(c => c.BlocksVenues
+                            && (c.VenueId == null || c.VenueId == venueId)
+                            && c.StartDateTime < dayEnd
+                            && c.EndDateTime > dayStart)
+                .Select(c => new { c.StartDateTime, c.EndDateTime })
+                .ToListAsync();
+
+            var approvedBookings = await _context.Bookings
+                .Where(b => b.VenueId == venueId
+                            && b.Status == BookingStatus.Approved
+                            && b.StartDateTime < dayEnd
+                            && b.EndDateTime > dayStart)
+                .Select(b => new { b.StartDateTime, b.EndDateTime })
+                .ToListAsync();
+
+            var busyBlocks = blockingEvents
+                .Concat(approvedBookings)
+                .Select(x => new
+                {
+                    Start = x.StartDateTime < dayStart ? dayStart : x.StartDateTime,
+                    End = x.EndDateTime > dayEnd ? dayEnd : x.EndDateTime
+                })
+                .OrderBy(x => x.Start)
+                .ToList();
+
+            var freeSlots = new List<FreeTimeSlot>();
+            DateTime cursor = dayStart;
+
+            foreach (var block in busyBlocks)
+            {
+                if (block.Start > cursor && (block.Start - cursor).TotalMinutes >= 60)
+                {
+                    freeSlots.Add(new FreeTimeSlot { Start = cursor, End = block.Start });
+                }
+
+                if (block.End > cursor)
+                {
+                    cursor = block.End;
+                }
+            }
+
+            if (dayEnd > cursor && (dayEnd - cursor).TotalMinutes >= 60)
+            {
+                freeSlots.Add(new FreeTimeSlot { Start = cursor, End = dayEnd });
+            }
+
+            return freeSlots;
+        }
+
+        // 2. OTHER VENUES, SAME TIME 
+        public async Task<List<AlternativeVenueRecommendation>> GetAlternativeVenuesAsync(
+            DateTime start,
+            DateTime end,
+            int expectedAttendees,
+            int? excludeVenueId = null)
+        {
+            if (end <= start)
+            {
+                return new List<AlternativeVenueRecommendation>();
+            }
+
+            bool hasCampusWideBlock = await _context.CalendarEvents
+                .AnyAsync(c => c.BlocksVenues
+                               && c.VenueId == null
+                               && c.StartDateTime < end
+                               && c.EndDateTime > start);
+
+            if (hasCampusWideBlock)
+            {
+                return new List<AlternativeVenueRecommendation>();
+            }
+
+            var bookedVenueIds = await _context.Bookings
+                .Where(b => b.Status == BookingStatus.Approved
+                            && b.StartDateTime < end
+                            && b.EndDateTime > start)
+                .Select(b => b.VenueId)
+                .Distinct()
+                .ToListAsync();
+
+            var blockedVenueIds = await _context.CalendarEvents
+                .Where(c => c.BlocksVenues
+                            && c.VenueId != null
+                            && c.StartDateTime < end
+                            && c.EndDateTime > start)
+                .Select(c => c.VenueId!.Value)
+                .Distinct()
+                .ToListAsync();
+
+            var unavailableIds = bookedVenueIds.Concat(blockedVenueIds).ToHashSet();
+
+            var candidateVenues = await _context.Venues
+                .Where(v => v.IsRentable
+                            && v.Capacity >= expectedAttendees
+                            && (excludeVenueId == null || v.Id != excludeVenueId.Value)
+                            && !unavailableIds.Contains(v.Id))
+                .ToListAsync();
+
+            var recommendations = new List<AlternativeVenueRecommendation>();
+
+            foreach (var venue in candidateVenues)
+            {
+                var feeResult = CalculateEstimatedVenueFee(venue, start, end);
+                if (!feeResult.IsValid)
+                {
+                    continue;
+                }
+
+                recommendations.Add(new AlternativeVenueRecommendation
+                {
+                    VenueId = venue.Id,
+                    VenueName = venue.Name,
+                    Category = venue.Category,
+                    Location = venue.Location,
+                    Capacity = venue.Capacity,
+                    Amenity = venue.Amenity,
+                    EstimatedFee = feeResult.EstimatedFee
+                });
+            }
+
+            return recommendations
+                .OrderBy(r => r.Capacity - expectedAttendees)
+                .ThenBy(r => r.EstimatedFee)
+                .ThenBy(r => r.VenueName)
+                .ToList();
+        }
+
+        public async Task<BookingConflictCheckResult> CheckConflictAndRecommendationsAsync(
+            int venueId,
+            DateTime start,
+            DateTime end,
+            int expectedAttendees)
+        {
+            var result = new BookingConflictCheckResult();
+
+            if (end <= start)
+            {
+                return result;
+            }
+
+            result.HasBlockingCalendarEvent = await _context.CalendarEvents
+                .AnyAsync(c => c.BlocksVenues
+                               && (c.VenueId == null || c.VenueId == venueId)
+                               && c.StartDateTime < end
+                               && c.EndDateTime > start);
+
+            result.HasApprovedConflict = await _context.Bookings
+                .AnyAsync(b => b.VenueId == venueId
+                               && b.Status == BookingStatus.Approved
+                               && b.StartDateTime < end
+                               && b.EndDateTime > start);
+
+            result.HasPendingConflict = await _context.Bookings
+                .AnyAsync(b => b.VenueId == venueId
+                               && b.Status == BookingStatus.Pending
+                               && b.StartDateTime < end
+                               && b.EndDateTime > start);
+
+            if (result.HasBlockingCalendarEvent)
+            {
+                result.ConflictMessage = "This venue is blocked by a PUP holiday or university event during this time.";
+            }
+            else if (result.HasApprovedConflict)
+            {
+                result.ConflictMessage = "This time slot is already booked.";
+            }
+            else if (result.HasPendingConflict)
+            {
+                result.ConflictMessage = "Another request for this slot is waiting for FAMO approval. You can still submit as a backup or pick an alternative below.";
+            }
+
+            if (result.HasAnyConflict)
+            {
+                result.SameVenueFreeSlots = await GetFreeSlotsAsync(venueId, start.Date);
+                result.AlternativeVenues = await GetAlternativeVenuesAsync(start, end, expectedAttendees, excludeVenueId: venueId);
+            }
+
+            return result;
         }
     }
 }

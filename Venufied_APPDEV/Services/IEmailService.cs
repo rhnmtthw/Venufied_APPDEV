@@ -14,7 +14,8 @@
             DateTime endDateTime,
             string status,
             decimal? finalTotalFee,
-            string? famoRemarks);
+            string? famoRemarks,
+            string? recommendationsSummary = null);
 
         Task SendVenueRateChangeEmailAsync(
             string toEmail,
