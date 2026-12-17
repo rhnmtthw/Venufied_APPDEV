@@ -40,5 +40,11 @@ namespace Venufied_APPDEV.Services
         bool CanSubmitPayment(Booking booking);
 
         bool CanVerifyPayment(Booking booking);
+
+        bool CanConfirm(Booking booking);
+
+        Task<bool> HasConfirmedOverlapAsync(Booking booking);
+
+        Task<List<Booking>> GetCompetingRequestsAsync(Booking booking);
     }
 }

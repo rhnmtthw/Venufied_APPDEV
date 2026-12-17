@@ -90,7 +90,7 @@ namespace Venufied_APPDEV.Services
             string? famoRemarks,
             string? recommendationsSummary = null)
         {
-            bool isApproved = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
+            bool isApproved = status.Equals("Confirmed", StringComparison.OrdinalIgnoreCase);
             string badgeColor = isApproved ? "#198754" : "#dc3545";
             string schedule = $"{startDateTime:MMM dd, yyyy hh:mm tt} - {endDateTime:hh:mm tt}";
 

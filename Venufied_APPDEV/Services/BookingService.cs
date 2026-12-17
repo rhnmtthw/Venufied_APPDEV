@@ -73,6 +73,41 @@ namespace Venufied_APPDEV.Services
                 && booking.OfficialReceiptDate != null;
         }
 
+        // Paid bookings can be confirmed. Zero-fee bookings skip Paid and go straight from Assessed
+        public bool CanConfirm(Booking booking)
+        {
+            return booking.Status == BookingStatus.Paid
+                || (booking.Status == BookingStatus.Assessed && booking.FinalTotalFee == 0);
+        }
+
+        // True if another Confirmed booking already holds this venue and time
+        public async Task<bool> HasConfirmedOverlapAsync(Booking booking)
+        {
+            return await _context.Bookings.AnyAsync(b =>
+                b.Id != booking.Id &&
+                b.VenueId == booking.VenueId &&
+                b.Status == BookingStatus.Confirmed &&
+                b.StartDateTime < booking.EndDateTime &&
+                b.EndDateTime > booking.StartDateTime);
+        }
+
+        // All unfinished requests for the same venue and an overlapping time
+        public async Task<List<Booking>> GetCompetingRequestsAsync(Booking booking)
+        {
+            return await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .Where(b => b.Id != booking.Id
+                            && b.VenueId == booking.VenueId
+                            && (b.Status == BookingStatus.Pending
+                                || b.Status == BookingStatus.Endorsed
+                                || b.Status == BookingStatus.Assessed
+                                || b.Status == BookingStatus.Paid)
+                            && b.StartDateTime < booking.EndDateTime
+                            && b.EndDateTime > booking.StartDateTime)
+                .ToListAsync();
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {

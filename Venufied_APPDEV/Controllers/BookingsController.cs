@@ -850,17 +850,13 @@ namespace Venufied_APPDEV.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // FAMO APPROVE: POST /Bookings/Approve/5
+        // FAMO CONFIRM (Paid -> Confirmed, or Assessed -> Confirmed if the total is 0): POST /Bookings/Confirm/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Approve(
-            int id,
-            decimal? assessedEnergyFee,
-            bool waiveVenueRental = false,
-            bool waiveEnergyFee = false,
-            string? famoRemarks = null)
+        public async Task<IActionResult> Confirm(int id)
         {
+            // 1. Find the booking
             var booking = await _context.Bookings
                 .Include(b => b.UserAccount)
                 .Include(b => b.Venue)
@@ -871,81 +867,55 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (booking.Status == BookingStatus.Cancelled)
+            // 2. Check the stage
+            if (!_bookingService.CanConfirm(booking))
             {
-                TempData["ErrorMessage"] = "Cannot approve a booking that was already cancelled.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            if (booking.Status == BookingStatus.Confirmed)
-            {
-                TempData["ErrorMessage"] = $"Booking #{booking.Id} is already approved.";
+                TempData["ErrorMessage"] = "Only Paid bookings, or Assessed bookings with no fees to pay, can be confirmed.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            // 1. DOUBLE-BOOKING GUARDRAIL: Block approval if another Approved booking already overlaps
-            bool hasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
-                b.Id != booking.Id &&
-                b.VenueId == booking.VenueId &&
-                b.Status == BookingStatus.Confirmed &&
-                b.StartDateTime < booking.EndDateTime &&
-                b.EndDateTime > booking.StartDateTime);
-
-            if (hasApprovedOverlap)
+            // 3. DOUBLE-BOOKING GUARDRAIL: stop if another Confirmed booking already overlaps
+            if (await _bookingService.HasConfirmedOverlapAsync(booking))
             {
-                TempData["ErrorMessage"] = $"Cannot approve Booking #{booking.Id}: another approved booking already overlaps this venue and time slot.";
+                TempData["ErrorMessage"] = $"Cannot confirm Booking #{booking.Id}: another confirmed booking already overlaps this venue and time slot.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            // 2. Approve this booking & calculate final fee
-            booking.IsVenueRentalWaived = waiveVenueRental;
-            booking.IsEnergyFeeWaived = waiveEnergyFee;
-            booking.AssessedEnergyFee = assessedEnergyFee ?? 0m;
-
-            decimal effectiveVenueFee = booking.IsVenueRentalWaived ? 0m : booking.EstimatedVenueRentalFee;
-            decimal effectiveEnergyFee = booking.IsEnergyFeeWaived ? 0m : (booking.AssessedEnergyFee ?? 0m);
-
-            booking.FinalTotalFee = effectiveVenueFee + effectiveEnergyFee;
-            booking.FamoRemarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
+            // 4. Confirm and notify the user
             booking.Status = BookingStatus.Confirmed;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
             _context.Notifications.Add(new Notification
             {
                 UserAccountId = booking.UserAccountId,
-                Title = "Booking Approved",
-                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was approved. Final fee: ₱{booking.FinalTotalFee:N2}.",
+                Title = "Booking Confirmed",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} is confirmed. Final fee: ₱{booking.FinalTotalFee:N2}.",
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 
-            // Save the winner FIRST so Feature 4's free-slot calculator sees this time as booked
+            // Save the winner FIRST so the free-slot calculator sees this time as booked
             await _context.SaveChangesAsync();
 
-            // 3. Find all competing Pending requests for the same venue and overlapping time
-            var competingRequests = await _context.Bookings
-                .Include(b => b.UserAccount)
-                .Include(b => b.Venue)
-                .Where(b =>
-                    b.Id != booking.Id &&
-                    b.VenueId == booking.VenueId &&
-                    b.Status == BookingStatus.Pending &&
-                    b.StartDateTime < booking.EndDateTime &&
-                    b.EndDateTime > booking.StartDateTime)
-                .ToListAsync();
-
+            // 5. Auto-reject every competing request and suggest alternatives
+            var competingRequests = await _bookingService.GetCompetingRequestsAsync(booking);
             var autoRejectedWithRecs = new List<(Booking Competitor, string? RecommendationsSummary)>();
-            string autoRejectReason = $"Automatically declined because another overlapping request for {booking.Venue?.Name ?? "this venue"} was approved by FAMO.";
 
             foreach (var competitor in competingRequests)
             {
+                string reason = $"Automatically declined because another overlapping request for {booking.Venue?.Name ?? "this venue"} was confirmed by FAMO.";
+                if (!string.IsNullOrWhiteSpace(competitor.OfficialReceiptNumber))
+                {
+                    reason += " You already submitted payment details, so please contact FAMO about your payment.";
+                }
+
                 competitor.Status = BookingStatus.Rejected;
-                competitor.FamoRemarks = autoRejectReason;
+                competitor.FamoRemarks = reason;
                 competitor.UpdatedAtUtc = DateTime.UtcNow;
 
                 string? recSummary = await BuildRecommendationsSummaryAsync(competitor);
                 autoRejectedWithRecs.Add((competitor, recSummary));
 
-                string notifMessage = $"Your booking for \"{competitor.EventTitle}\" at {competitor.Venue?.Name ?? "your chosen venue"} was automatically declined. {autoRejectReason}";
+                string notifMessage = $"Your booking for \"{competitor.EventTitle}\" was declined. {reason}";
                 if (!string.IsNullOrWhiteSpace(recSummary))
                 {
                     notifMessage += $" — {recSummary}";
@@ -955,7 +925,7 @@ namespace Venufied_APPDEV.Controllers
                 {
                     UserAccountId = competitor.UserAccountId,
                     Title = "Booking Automatically Declined",
-                    Message = notifMessage,
+                    Message = LimitLength(notifMessage, 500),
                     LinkUrl = $"/Bookings/Details/{competitor.Id}"
                 });
             }
@@ -965,7 +935,7 @@ namespace Venufied_APPDEV.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            // 4. Send approval email to the winner + auto-rejection emails with recommendations to competitors
+            // 6. Email the confirmed user, and the declined users with their recommendations
             int failedEmails = 0;
 
             if (booking.UserAccount != null && booking.Venue != null)
@@ -1016,21 +986,27 @@ namespace Venufied_APPDEV.Controllers
                 }
             }
 
-            // 5. Tell FAMO exactly what happened in the status banner
+            // 7. Tell FAMO exactly what happened in the status banner
             string competingNote = competingRequests.Count > 0
-                ? $" {competingRequests.Count} overlapping pending request(s) were automatically rejected and notified with alternative recommendations."
+                ? $" {competingRequests.Count} overlapping request(s) were automatically rejected and notified."
                 : string.Empty;
 
             if (failedEmails > 0)
             {
-                TempData["WarningMessage"] = $"Booking #{booking.Id} approved.{competingNote} ({failedEmails} email alert(s) could not be sent.)";
+                TempData["WarningMessage"] = $"Booking #{booking.Id} confirmed.{competingNote} ({failedEmails} email alert(s) could not be sent.)";
             }
             else
             {
-                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.{competingNote}";
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} confirmed.{competingNote}";
             }
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Helper: Shortens text to fit a database column limit
+        private static string LimitLength(string text, int maxLength)
+        {
+            return text.Length <= maxLength ? text : text[..(maxLength - 3)] + "...";
         }
 
         // FAMO REJECT: POST /Bookings/Reject/5
