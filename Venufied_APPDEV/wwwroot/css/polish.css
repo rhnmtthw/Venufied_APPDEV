@@ -101,3 +101,33 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .v-venue-card__media[data-kind*="OUTDOOR"] { background: #edf0df; }
 .v-venue-card__media[data-kind*="LABORATOR"] { background: #e8edf0; }
 .fc .fc-button-primary:disabled { background: white; border-color: var(--v-maroon); color: var(--v-maroon); opacity: .65; }
+
+/* Institutional theme */
+:root { --app-width: 1240px; --v-shadow-3: 0 10px 22px rgba(74,0,0,.12), 0 30px 64px rgba(74,0,0,.18); }
+body.v-app { font-family: var(--v-font-sans); line-height: 1.6; background: radial-gradient(900px 420px at 90% 0%, rgba(212,160,23,.12), transparent 60%), radial-gradient(700px 400px at 0% 30%, rgba(128,0,0,.05), transparent 60%), #faf6f3; }
+h1, h2, h3, .v-brand__title, .v-footer__logo { font-family: var(--v-font-display); font-weight: 700; }
+h1, h2, h3 { color: #4a0000; line-height: 1.2; }
+.v-header { background: linear-gradient(135deg,#4a0000,var(--v-maroon)); box-shadow: 0 6px 20px rgba(74,0,0,.2); }
+.v-brand { display: flex; align-items: center; min-height: 44px; }
+.v-brand__text { display: flex; flex-direction: column; position: relative; padding-left: .85rem; }
+.v-brand__text::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 4px; border-radius: var(--v-radius-pill); background: linear-gradient(#e6b830,#d4a017); }
+.v-brand__title { font-size: 1.45rem; line-height: 1.05; letter-spacing: .02em; }
+.v-brand__tagline { font-size: .72rem; letter-spacing: .05em; }
+.v-footer { background: linear-gradient(160deg,#4a0000,#350000); border-top: 4px solid var(--v-gold); color: #f3e6e6; }
+.v-footer a, .v-footer__brand p { color: white; }
+.v-footer__logo { font-size: 1.45rem; }
+.v-card, .v-venue-card { position: relative; overflow: hidden; border-radius: var(--v-radius-card); box-shadow: var(--v-shadow-2); }
+.v-card::before, .v-venue-card::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg,var(--v-gold),var(--v-maroon)); pointer-events: none; }
+.v-button { border-radius: var(--v-radius-pill); min-height: 48px; }
+.v-input, .v-select, .v-textarea { border-radius: var(--v-radius-input); box-shadow: inset 0 1px 2px rgba(74,0,0,.04); }
+.v-auth-live .v-card__header { background: linear-gradient(135deg,#4a0000,var(--v-maroon)); padding: 28px 32px; }
+.v-auth-live .v-card__title, .v-auth-live .v-card__subtitle { color: white; }
+.v-auth-live .v-card__title::after { content: ""; display: block; width: 48px; height: 3px; background: var(--v-gold); border-radius: var(--v-radius-pill); margin-top: 10px; }
+.v-page-header__title, .v-venue-card__name { font-family: var(--v-font-display); }
+.v-venue-card__media { height: 100px; background: linear-gradient(135deg,#f3e4df,#e8cdca); }
+.v-venue-label { color: var(--v-maroon); background: var(--v-red-50); border-radius: var(--v-radius-pill); padding: .25rem .75rem; align-self: flex-start; }
+.v-table thead { background: var(--v-red-50); }
+.v-table-wrap, .table-responsive { border-radius: var(--v-radius-small); }
+.v-status { border-radius: var(--v-radius-pill); }
+.fc .fc-event { border-radius: var(--v-radius-small); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .v-venue-card:hover, .v-home-steps .v-card:hover { box-shadow: var(--v-shadow-3); transform: translateY(-4px); } }
