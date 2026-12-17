@@ -70,6 +70,29 @@
         <span asp-validation-for="ApproverName" id="ApproverName-error" class="v-field__message"></span>
     </div>
         </div></section>
+        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Joint certification signatories (optional)</h2></header><div class="v-card__body v-stack">
+        <p>These names are printed on page 2 of the FaMO form. Anything left blank is printed as N/A.</p>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="EventHeadOrganizerName">Event head organizer</label>
+        <input class="v-input" asp-for="EventHeadOrganizerName" type="text" maxlength="150" aria-describedby="EventHeadOrganizerName-error" />
+        <span asp-validation-for="EventHeadOrganizerName" id="EventHeadOrganizerName-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="FacultyAdviserName">Faculty adviser or subject instructor</label>
+        <input class="v-input" asp-for="FacultyAdviserName" type="text" maxlength="150" aria-describedby="FacultyAdviserName-error" />
+        <span asp-validation-for="FacultyAdviserName" id="FacultyAdviserName-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="DepartmentChairpersonName">Department chairperson</label>
+        <input class="v-input" asp-for="DepartmentChairpersonName" type="text" maxlength="150" aria-describedby="DepartmentChairpersonName-error" />
+        <span asp-validation-for="DepartmentChairpersonName" id="DepartmentChairpersonName-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="CollegeDeanName">College dean</label>
+        <input class="v-input" asp-for="CollegeDeanName" type="text" maxlength="150" aria-describedby="CollegeDeanName-error" />
+        <span asp-validation-for="CollegeDeanName" id="CollegeDeanName-error" class="v-field__message"></span>
+    </div>
+        </div></section>
         <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Electrical equipment (optional)</h2></header><div class="v-card__body v-stack">
         <p>List any equipment you will plug in. FAMO uses this to assess the energy fee.</p>
         <div class="v-stack" data-equipment-list></div>
