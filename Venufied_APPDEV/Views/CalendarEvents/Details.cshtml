@@ -1,0 +1,28 @@
+@model CalendarEvent
+@{
+    ViewData["Title"] = Model.Title;
+    var category = Model.EventType == CalendarEventType.Holiday ? "Holiday" : "University event";
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.Title, ["Eyebrow"] = category }' />
+<section class="v-card v-card--static">
+    <div class="v-card__body v-stack">
+        <dl class="v-facts">
+            <div><dt>Starts</dt><dd>@Model.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div>
+            <div><dt>Ends</dt><dd>@Model.EndDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div>
+            <div><dt>Venue</dt><dd>@(Model.Venue?.Name ?? "All venues")</dd></div>
+            <div><dt>Rental status</dt><dd>@(Model.BlocksVenues ? "Reservations blocked" : "Reservations remain open")</dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p>@Model.Description</p>
+        }
+        <div class="v-actions">
+            <a class="v-button v-button--secondary" asp-action="Index">Back to calendar</a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="v-button v-button--primary" asp-action="Edit" asp-route-id="@Model.Id">Edit event</a>
+                <a asp-action="Delete" asp-route-id="@Model.Id">Delete event</a>
+            }
+        </div>
+    </div>
+</section>

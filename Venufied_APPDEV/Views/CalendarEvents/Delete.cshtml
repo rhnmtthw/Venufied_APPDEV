@@ -1,0 +1,15 @@
+@model CalendarEvent
+@{
+    ViewData["Title"] = "Delete calendar event";
+    ViewData["PageWidth"] = "narrow";
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Delete calendar event", ["Description"] = Model.Title }' />
+<section class="v-card v-card--static">
+    <div class="v-card__body">
+        <p>Removing this event also removes any venue block it placed on the calendar.</p>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-actions" data-confirm="Delete @Model.Title from the calendar?">
+            <a class="v-button v-button--secondary" asp-action="Details" asp-route-id="@Model.Id">Keep event</a>
+            <button class="v-button v-button--danger" type="submit">Delete event</button>
+        </form>
+    </div>
+</section>

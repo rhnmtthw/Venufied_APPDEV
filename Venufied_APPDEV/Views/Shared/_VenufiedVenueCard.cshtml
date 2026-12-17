@@ -2,7 +2,7 @@
 @{
     var amenities = (Model.Amenity ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
-<article class="v-venue-card" data-venue-entry data-capacity="@Model.Capacity" data-category="@Model.Category">
+<article class="v-venue-card" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
     <div class="v-venue-card__media" aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></div>
     <div class="v-venue-card__body">
         <p class="v-venue-label">@Model.Category</p>
