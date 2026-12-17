@@ -26,10 +26,10 @@
                         @foreach (var account in Model)
                         {
                             <tr>
-                                <th scope="row"><a asp-action="Details" asp-route-id="@account.Id">@account.FullName</a></th>
-                                <td>@account.Email</td>
-                                <td><span class="v-status v-status--neutral">@(account.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : account.Role.ToString())</span></td>
-                                <td>@(account.IsEmailVerified ? "Yes" : "No")</td>
+                                <th scope="row" data-label="Name"><a asp-action="Details" asp-route-id="@account.Id">@account.FullName</a></th>
+                                <td data-label="Email">@account.Email</td>
+                                <td data-label="Role"><span class="v-status v-status--neutral">@(account.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : account.Role.ToString())</span></td>
+                                <td data-label="Email verified">@(account.IsEmailVerified ? "Yes" : "No")</td>
                             </tr>
                         }
                     </tbody>
