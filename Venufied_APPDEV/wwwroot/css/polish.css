@@ -264,3 +264,18 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 }
 .v-nav .v-header__register::after { content: none; }
 .v-nav .v-header__register:hover, .v-nav .v-header__register:focus-visible { text-decoration: none; }
+
+.v-home-steps__grid .v-card {
+  display: flex;
+  padding: .625rem;
+  background: var(--v-maroon);
+  border-color: var(--v-maroon);
+}
+.v-home-steps__grid .v-card::before { content: none; }
+.v-home-steps__grid .v-card__body {
+  flex: 1;
+  min-width: 0;
+  padding: 1.5rem;
+  border-radius: var(--v-radius-small);
+  background: var(--v-white);
+}
