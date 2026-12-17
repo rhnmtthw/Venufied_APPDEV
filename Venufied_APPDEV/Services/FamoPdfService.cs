@@ -241,24 +241,39 @@ namespace Venufied_APPDEV.Services
                 "4. SECURE ORDER OF PAYMENT FROM THE ACCOUNTING OFFICE ",
                 "Present Referral Slip to the Accounting Office.\n5. PAY THE ASSESSED FEES AT THE FUND MANAGEMENT OFFICE (CASHIER'S OFFICE) — Pay fees and write your official receipt details below.");
 
-            col.Item().Border(0.5f).Padding(5).AlignCenter()
-                .Text("PUP Official Receipt Details: ______________________________________ (O.R. Number and Date)");
+            // Filled in once the user submits their Official Receipt. Blank line until then
+            string receiptDetails = string.IsNullOrWhiteSpace(booking.OfficialReceiptNumber)
+                ? "______________________________________"
+                : $"{booking.OfficialReceiptNumber} / {booking.OfficialReceiptDate:MMMM dd, yyyy}";
+
+            col.Item().Border(0.5f).Padding(5).AlignCenter().Text(t =>
+            {
+                t.Span("PUP Official Receipt Details: ");
+                t.Span(receiptDetails).Bold().Underline();
+                t.Span(" (O.R. Number and Date)");
+            });
 
             // SECTION 6: CONFIRMATION OF VENUE RESERVATION
             SectionHeader(col.Item(),
                 "6. CONFIRMATION OF VENUE RESERVATION\n",
                 "Submit duly accomplished form and photocopy of Official Receipt (if applicable) to the FaMO to confirm the venue reservation, and for monitoring.");
 
+            // Ticked and dated once FAMO confirms the booking (its last update is the confirmation)
+            bool isConfirmed = booking.Status == BookingStatus.Confirmed;
+            string confirmedDate = isConfirmed && booking.UpdatedAtUtc.HasValue
+                ? DateTime.SpecifyKind(booking.UpdatedAtUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("MMMM dd, yyyy")
+                : "___________________";
+
             col.Item().Border(0.5f).Padding(6).Row(row =>
             {
                 row.Spacing(10);
-                row.RelativeColumn(3).Element(e => DrawCheckbox(e, false, "Reservation Confirmed"));
+                row.RelativeColumn(3).Element(e => DrawCheckbox(e, isConfirmed, "Reservation Confirmed"));
                 row.RelativeColumn(4).AlignCenter().Column(sig =>
                 {
                     sig.Item().Text("Confirmed by: ___________________________");
                     sig.Item().AlignCenter().Text("FaMO Personnel").FontSize(7);
                 });
-                row.RelativeColumn(3).Text("Date: ___________________");
+                row.RelativeColumn(3).Text(t => { t.Span("Date: "); t.Span(confirmedDate).Bold().Underline(); });
             });
         }
 
