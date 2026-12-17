@@ -43,6 +43,8 @@ namespace Venufied_APPDEV.Services
 
         bool CanConfirm(Booking booking);
 
+        bool CanReject(Booking booking);
+
         Task<bool> HasConfirmedOverlapAsync(Booking booking);
 
         Task<List<Booking>> GetCompetingRequestsAsync(Booking booking);

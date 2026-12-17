@@ -1025,14 +1025,21 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (string.IsNullOrWhiteSpace(famoRemarks))
+            if (!_bookingService.CanReject(booking))
             {
-                TempData["ErrorMessage"] = "Please enter FAMO remarks explaining why this booking is being rejected.";
+                TempData["ErrorMessage"] = "Only bookings that are not yet confirmed, rejected, or cancelled can be rejected.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            string remarks = famoRemarks?.Trim() ?? string.Empty;
+            if (remarks.Length == 0 || remarks.Length > 500)
+            {
+                TempData["ErrorMessage"] = "Please enter FAMO remarks (up to 500 characters) explaining why this booking is being rejected.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
             booking.Status = BookingStatus.Rejected;
-            booking.FamoRemarks = famoRemarks.Trim();
+            booking.FamoRemarks = remarks;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -1049,7 +1056,7 @@ namespace Venufied_APPDEV.Controllers
             {
                 UserAccountId = booking.UserAccountId,
                 Title = "Booking Rejected",
-                Message = notifMessage,
+                Message = LimitLength(notifMessage, 500),
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 

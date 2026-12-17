@@ -80,6 +80,15 @@ namespace Venufied_APPDEV.Services
                 || (booking.Status == BookingStatus.Assessed && booking.FinalTotalFee == 0);
         }
 
+        // FAMO can reject at any stage before Confirmed
+        public bool CanReject(Booking booking)
+        {
+            return booking.Status == BookingStatus.Pending
+                || booking.Status == BookingStatus.Endorsed
+                || booking.Status == BookingStatus.Assessed
+                || booking.Status == BookingStatus.Paid;
+        }
+
         // True if another Confirmed booking already holds this venue and time
         public async Task<bool> HasConfirmedOverlapAsync(Booking booking)
         {
