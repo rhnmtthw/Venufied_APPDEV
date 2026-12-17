@@ -1,0 +1,20 @@
+@{
+    Layout = "_VenufiedAuthLayout";
+    ViewData["Title"] = "Sign in";
+}
+<p>Sign in to request a venue and track your bookings.</p>
+<form asp-action="Login" method="post" asp-antiforgery="true" class="v-stack">
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+    <div class="v-field">
+        <label class="v-field__label" for="email">Email address</label>
+        @Html.TextBox("email", null, new { @class = "v-input", type = "email", autocomplete = "username", maxlength = "150", required = "required" })
+    </div>
+    <partial name="_AccountPassword" view-data='new ViewDataDictionary(ViewData) { ["Registering"] = false }' />
+    <button class="v-button v-button--primary" type="submit">Sign in</button>
+</form>
+<p class="v-form-note">New to Venufied? <a asp-action="Register">Create an account</a></p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" defer asp-append-version="true"></script>
+}

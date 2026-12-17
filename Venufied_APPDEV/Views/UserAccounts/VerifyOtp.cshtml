@@ -1,0 +1,25 @@
+@model UserAccount
+@{
+    Layout = "_VenufiedAuthLayout";
+    ViewData["Title"] = "Verify your email";
+}
+<p id="otp-help">Enter the six-digit code sent to <strong>@Model.Email</strong>. The code expires after 15 minutes.</p>
+<form asp-action="VerifyOtp" method="post" asp-antiforgery="true" class="v-stack" data-otp-form>
+    <div class="v-field">
+        <label class="v-field__label" for="otpCode" data-otp-label>Verification code</label>
+        <input id="otpCode" name="otpCode" class="v-input" type="text" inputmode="numeric" autocomplete="one-time-code"
+               pattern="[0-9]{6}" maxlength="6" aria-describedby="otp-help otp-error" required />
+        <div class="v-otp-live" role="group" aria-label="Six-digit verification code" aria-describedby="otp-help otp-error" data-otp-digits hidden></div>
+        <span asp-validation-for="EmailOtpCode" id="otp-error" class="v-field__message" role="alert"></span>
+    </div>
+    <button type="submit" class="v-button v-button--primary">Verify email</button>
+</form>
+<form asp-action="ResendOtp" method="post" asp-antiforgery="true" class="v-form-note">
+    <button class="v-button v-button--secondary" type="submit">Resend code</button>
+    <a asp-action="Register">Back to registration</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" defer asp-append-version="true"></script>
+}

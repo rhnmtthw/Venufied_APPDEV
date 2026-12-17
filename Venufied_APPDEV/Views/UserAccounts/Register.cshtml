@@ -1,0 +1,74 @@
+@model UserAccount
+@{
+    Layout = "_VenufiedAuthLayout";
+    ViewData["Title"] = "Create an account";
+}
+<form asp-action="Register" method="post" asp-antiforgery="true" class="v-stack">
+    <p>All fields are required unless marked optional.</p>
+    <div asp-validation-summary="ModelOnly" role="alert"></div>
+    <fieldset class="v-form-group">
+        <legend>Account information</legend>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="FullName">Full name</label>
+        <input class="v-input" asp-for="FullName" type="text" autocomplete="name" required aria-describedby="FullName-error" />
+        <span asp-validation-for="FullName" id="FullName-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Email">Email address</label>
+        <input class="v-input" asp-for="Email" type="email" autocomplete="email" required aria-describedby="Email-error" />
+        <span asp-validation-for="Email" id="Email-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Birthdate">Birth date</label>
+        <input class="v-input" asp-for="Birthdate" type="date" autocomplete="bday" required aria-describedby="Birthdate-error" />
+        <span asp-validation-for="Birthdate" id="Birthdate-error" class="v-field__message"></span>
+    </div>
+    </fieldset>
+    <fieldset class="v-form-group">
+        <legend>PUP affiliation</legend>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="IdNumber">ID number</label>
+        <input class="v-input" asp-for="IdNumber" type="text" required aria-describedby="IdNumber-error" />
+        <span asp-validation-for="IdNumber" id="IdNumber-error" class="v-field__message"></span>
+    </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="Role">Role</label>
+            <select class="v-select" asp-for="Role" aria-describedby="Role-error" required>
+                <option value="">Select your role</option>
+                <option value="@((int)UserRole.Student)">Student</option>
+                <option value="@((int)UserRole.EmployeeFaculty)">Employee or faculty</option>
+                <option value="@((int)UserRole.Admin)">FAMO administrator</option>
+            </select>
+            <span asp-validation-for="Role" id="Role-error" class="v-field__message"></span>
+        </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="OrgOrPosition">Organization or position (optional)</label>
+        <input class="v-input" asp-for="OrgOrPosition" type="text"  aria-describedby="OrgOrPosition-error" />
+        <span asp-validation-for="OrgOrPosition" id="OrgOrPosition-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="DepartmentOrOffice">Department or office (optional)</label>
+        <input class="v-input" asp-for="DepartmentOrOffice" type="text"  aria-describedby="DepartmentOrOffice-error" />
+        <span asp-validation-for="DepartmentOrOffice" id="DepartmentOrOffice-error" class="v-field__message"></span>
+    </div>
+        <details class="v-disclosure" data-admin-invite open="@(Model?.Role == UserRole.Admin)">
+            <summary>Admin registration</summary>
+            <div class="v-field">
+                <label class="v-field__label" for="adminInviteToken">FAMO invite token (required for administrators)</label>
+                <input class="v-input" id="adminInviteToken" name="adminInviteToken" maxlength="100" autocomplete="off" aria-describedby="invite-error" />
+                <span asp-validation-for="AdminInviteTokenUsed" id="invite-error" class="v-field__message"></span>
+            </div>
+        </details>
+    </fieldset>
+    <fieldset class="v-form-group">
+        <legend>Password</legend>
+        <partial name="_AccountPassword" view-data='new ViewDataDictionary(ViewData) { ["Registering"] = true }' />
+    </fieldset>
+    <button class="v-button v-button--primary" type="submit">Send verification code</button>
+</form>
+<p class="v-form-note">Already registered? <a asp-action="Login">Sign in</a></p>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/account.js" defer asp-append-version="true"></script>
+}
