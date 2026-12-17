@@ -1,6 +1,11 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
 :root {
+  --card-border-width: 3px;
+  --card-border-width-sm: 2px;
+  --card-border-color: var(--v-maroon);
+  --card-border-color-hover: var(--v-red-dark);
+  --card-border-color-muted: rgba(128, 0, 0, .35);
   --badge-num-size: 28px;
   --badge-num-size-sm: 26px;
   --badge-num-font: .8125rem;

@@ -4,7 +4,7 @@
     ViewData["PageWidth"] = "narrow";
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = ViewData["Title"] }' />
-<section class="v-card v-card--static">
+<section class="card-app v-card v-card--static">
     <div class="v-card__body">
         <form asp-action="Edit" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack">
             <div asp-validation-summary="ModelOnly" role="alert"></div>

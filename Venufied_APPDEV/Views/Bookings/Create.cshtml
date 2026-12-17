@@ -6,7 +6,7 @@
 <form asp-action="Create" method="post" enctype="multipart/form-data" asp-antiforgery="true" class="v-booking-layout" data-booking-create data-venue-url="@Url.Action("Index", "Venues")">
     <div class="v-stack">
         <div asp-validation-summary="ModelOnly" role="alert"></div>
-        <section class="v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 1 · Requesting party</h2></header><div class="v-card__body v-stack">
+        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 1 · Requesting party</h2></header><div class="v-card__body v-stack">
     <div class="v-field">
         <label class="v-field__label" asp-for="RequestingPartyOrOrg">Requesting party or organization</label>
         <input class="v-input" asp-for="RequestingPartyOrOrg" type="text" required aria-describedby="RequestingPartyOrOrg-error" />
@@ -28,7 +28,7 @@
         <span asp-validation-for="ContactNumber" id="ContactNumber-error" class="v-field__message"></span>
     </div>
         </div></section>
-        <section class="v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 2 · Activity and endorsement</h2></header><div class="v-card__body v-stack">
+        <section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Section 2 · Activity and endorsement</h2></header><div class="v-card__body v-stack">
     <div class="v-field">
         <label class="v-field__label" asp-for="EventTitle">Activity title</label>
         <input class="v-input" asp-for="EventTitle" type="text" required aria-describedby="EventTitle-error" />
@@ -63,7 +63,7 @@
         </div></section>
         <div class="v-actions"><button class="v-button v-button--primary" type="submit">Submit booking request</button><a class="v-button v-button--secondary" asp-action="Index">Cancel</a></div>
     </div>
-    <aside class="v-card v-card--static v-estimate"><header class="v-card__header"><h2 class="v-card__title">Estimated rental fee</h2></header><div class="v-card__body"><p data-estimate>Choose a venue and schedule to see the estimate.</p><p>FAMO confirms the final fee and any energy charges during review.</p><p>Your request will be pending FAMO review.</p></div></aside>
+    <aside class="card-app v-card v-card--static v-estimate"><header class="v-card__header"><h2 class="v-card__title">Estimated rental fee</h2></header><div class="v-card__body"><p data-estimate>Choose a venue and schedule to see the estimate.</p><p>FAMO confirms the final fee and any energy charges during review.</p><p>Your request will be pending FAMO review.</p></div></aside>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

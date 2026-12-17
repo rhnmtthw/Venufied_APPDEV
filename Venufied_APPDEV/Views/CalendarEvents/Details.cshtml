@@ -4,7 +4,7 @@
     var category = Model.EventType == CalendarEventType.Holiday ? "Holiday" : "University event";
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.Title, ["Eyebrow"] = category }' />
-<section class="v-card v-card--static">
+<section class="card-app v-card v-card--static">
     <div class="v-card__body v-stack">
         <dl class="v-facts">
             <div><dt>Starts</dt><dd>@Model.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div>

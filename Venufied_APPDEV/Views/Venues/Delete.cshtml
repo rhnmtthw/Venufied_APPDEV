@@ -4,7 +4,7 @@
     ViewData["PageWidth"] = "narrow";
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Delete venue", ["Description"] = Model.Name }' />
-<section class="v-card v-card--static">
+<section class="card-app v-card v-card--static">
     <div class="v-card__body">
         <p>Deleting this venue removes it from the directory. A venue with booking records must be marked unavailable instead.</p>
         <form asp-action="Delete" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-actions" data-confirm="Delete @Model.Name from the venue directory?">

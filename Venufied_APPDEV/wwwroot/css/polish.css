@@ -116,7 +116,6 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
 .v-footer a, .v-footer__brand p { color: white; }
 .v-footer__logo { font-size: 1.45rem; }
 .v-card, .v-venue-card { position: relative; overflow: hidden; border-radius: var(--v-radius-card); box-shadow: var(--v-shadow-2); }
-.v-card::before, .v-venue-card::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 4px; background: var(--v-maroon); pointer-events: none; }
 .v-button { border-radius: var(--v-radius-pill); min-height: 48px; }
 .v-input, .v-select, .v-textarea { border-radius: var(--v-radius-input); box-shadow: inset 0 1px 2px rgba(74,0,0,.04); }
 .v-auth-live .v-card__header { background: linear-gradient(135deg,#4a0000,var(--v-maroon)); padding: 28px 32px; }
@@ -265,17 +264,32 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-nav .v-header__register::after { content: none; }
 .v-nav .v-header__register:hover, .v-nav .v-header__register:focus-visible { text-decoration: none; }
 
-.v-home-steps__grid .v-card {
-  display: flex;
-  padding: .625rem;
-  background: var(--v-maroon);
-  border-color: var(--v-maroon);
+
+/* Shared card surface */
+.card-app:not(tr), .v-card, .v-venue-card, .v-home-features, [data-directory-controls], .v-empty-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--v-white);
+  border: var(--card-border-width) solid var(--card-border-color);
+  border-radius: var(--v-radius-card);
+  box-shadow: var(--v-shadow-2);
 }
-.v-home-steps__grid .v-card::before { content: none; }
-.v-home-steps__grid .v-card__body {
-  flex: 1;
-  min-width: 0;
-  padding: 1.5rem;
-  border-radius: var(--v-radius-small);
-  background: var(--v-white);
+.card-app::before, .v-card::before, .v-venue-card::before { content: none; }
+.v-home-steps__grid .v-card { display: flex; padding: 0; }
+.v-home-steps__grid .v-card__body { flex: 1; min-width: 0; padding: 1.5rem; background: var(--v-white); }
+.v-venue-card.card-app--muted { border-color: var(--card-border-color-muted); box-shadow: var(--v-shadow-1); }
+.card-app--interactive:focus-visible, .card-app--interactive:focus-within { outline: 3px solid rgba(125,25,25,.55); outline-offset: 3px; }
+.card-app .table-responsive, .card-app .v-table { border: 0; }
+@media (max-width: 575.98px) {
+  .card-app:not(tr), .v-card, .v-venue-card, .v-home-features, [data-directory-controls], .v-empty-card { border-width: var(--card-border-width-sm); }
 }
+@media (max-width: 767px) {
+  .v-table:has([data-label]) tr.card-app { border: var(--card-border-width) solid var(--card-border-color); box-shadow: var(--v-shadow-1); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v-venue-card.card-app--interactive { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+  .v-venue-card.card-app--interactive:hover { transform: translateY(-3px); box-shadow: var(--v-shadow-3); border-color: var(--card-border-color-hover); }
+  .v-venue-card.card-app--muted:hover { transform: none; box-shadow: var(--v-shadow-1); }
+}
+
+@media (max-width: 575.98px) { .v-table:has([data-label]) tr.card-app { border-width: var(--card-border-width-sm); } }
