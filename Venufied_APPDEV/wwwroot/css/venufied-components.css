@@ -1240,7 +1240,6 @@
   min-width: 0;
   margin: 0;
   border: 1px solid var(--v-border);
-  border-top: 6px solid var(--v-maroon);
   border-radius: var(--v-radius-card);
   background: var(--v-white);
   box-shadow: var(--v-shadow-1);
