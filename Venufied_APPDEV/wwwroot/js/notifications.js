@@ -41,7 +41,12 @@
         const timestamp = new Date(item.createdAtUtc.endsWith("Z") ? item.createdAtUtc : item.createdAtUtc + "Z");
         if (!Number.isNaN(timestamp.valueOf())) {
           time.dateTime = timestamp.toISOString();
-          time.textContent = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short" }).format(timestamp);
+          const minutes = Math.round((timestamp.valueOf() - Date.now()) / 60000);
+          const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+          time.textContent = Math.abs(minutes) < 60 ? relative.format(minutes, "minute")
+            : Math.abs(minutes) < 1440 ? relative.format(Math.round(minutes / 60), "hour")
+            : relative.format(Math.round(minutes / 1440), "day");
+          time.title = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeStyle: "short" }).format(timestamp);
         }
         row.append(title, message, time);
         if (item.linkUrl) {

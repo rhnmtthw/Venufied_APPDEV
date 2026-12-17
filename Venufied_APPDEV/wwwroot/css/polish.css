@@ -313,6 +313,7 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-notifications__list { list-style: none; padding: 0; margin: 0; }
 .v-notifications__item { padding: .75rem; border-bottom: 1px solid var(--v-border); overflow-wrap: anywhere; }
 .v-notifications__item.is-unread { background: var(--v-red-50); border-left: 3px solid var(--v-maroon); }
+.v-notifications__item.is-unread strong::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .4rem; border-radius: 50%; background: var(--v-maroon); }
 .v-notifications__item p { margin: .25rem 0; }
 .v-notifications__item time { display: block; color: var(--v-text-muted); font-size: .85rem; }
 .v-notifications__item a { display: inline-block; min-height: 44px; padding: .6rem .5rem .6rem 0; color: var(--v-maroon); }
