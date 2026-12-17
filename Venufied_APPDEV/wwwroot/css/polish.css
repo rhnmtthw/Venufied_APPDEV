@@ -159,3 +159,7 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
 @media (min-width: 992px) { .v-home-hero { grid-template-columns: 1.15fr .85fr; } }
 @media (max-width: 991px) { .v-home-hero { grid-template-columns: 1fr; } }
 @media (min-width: 1100px) { .v-home-features { grid-template-columns: repeat(4,minmax(0,1fr)); } }
+.v-main { padding: 0; }
+.v-brand__tagline { display: block; }
+@media (max-width: 575px) { .v-home-hero { padding-inline: 24px; } }
+.v-step-heading { display: flex; justify-content: space-between; align-items: center; color: var(--v-maroon); } .v-step-heading svg { width: 28px; height: 28px; }
