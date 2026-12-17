@@ -1,8 +1,41 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "PUP venue reservations";
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="v-home-hero">
+    <div class="v-home-hero__content">
+        <p class="v-home-eyebrow">Venue reservation system</p>
+        <h1>Find the right space for your next activity.</h1>
+        <p>Explore campus venues, check the calendar, and send a booking request to the Facilities Management Office.</p>
+        <div class="v-actions">
+            <a class="v-button v-home-button--gold" asp-controller="Venues" asp-action="Index">Browse venues</a>
+            <a class="v-button v-home-button--outline" asp-controller="CalendarEvents" asp-action="Index">View calendar</a>
+        </div>
+    </div>
+    <aside class="v-home-hero__panel" aria-label="How booking works">
+        <p class="v-home-eyebrow">How it works</p>
+        <h2>From plans to place</h2>
+        <ol class="v-home-overview">
+            <li><span class="num-badge">1</span>Pick a venue and check its rates.</li>
+            <li><span class="num-badge">2</span>Choose a schedule and attach your signed endorsement.</li>
+            <li><span class="num-badge">3</span>Track FAMO review in your bookings.</li>
+        </ol>
+    </aside>
+</section>
+<section class="card-app v-home-features" aria-label="Venue booking services">
+    <div><span aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></span><p><strong>PUP venues</strong><br />Spaces for campus activities</p></div>
+    <div><span aria-hidden="true"><partial name="_VenufiedIcon" model='"info"' /></span><p><strong>Clear rental rates</strong><br />Based on the PUP rental matrix</p></div>
+    <div><span aria-hidden="true"><partial name="_VenufiedIcon" model='"check"' /></span><p><strong>FAMO review</strong><br />Every request is assessed</p></div>
+    <div><span aria-hidden="true"><partial name="_VenufiedIcon" model='"calendar"' /></span><p><strong>Track online</strong><br />See your booking status</p></div>
+</section>
+<section class="v-home-steps">
+    <h2>How to reserve a venue</h2>
+    <div class="v-home-steps__grid">
+        <article class="card-app v-card v-card--static"><div class="v-card__body"><div class="v-step-heading"><span class="num-badge">1</span><span aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></span></div><h3>Explore venues</h3><p>Find a space that fits your event and review its rental rates.</p></div></article>
+        <article class="card-app v-card v-card--static"><div class="v-card__body"><div class="v-step-heading"><span class="num-badge">2</span><span aria-hidden="true"><partial name="_VenufiedIcon" model='"file"' /></span></div><h3>Send your request</h3><p>Choose a schedule and attach your signed endorsement.</p></div></article>
+        <article class="card-app v-card v-card--static"><div class="v-card__body"><div class="v-step-heading"><span class="num-badge">3</span><span aria-hidden="true"><partial name="_VenufiedIcon" model='"check"' /></span></div><h3>Track FAMO review</h3><p>Follow your request and see the final assessment in your bookings.</p></div></article>
+    </div>
+</section>
+<section class="v-home-closing">
+    <div><h2>Ready to find your venue?</h2><p>Explore campus spaces and start planning your next activity.</p></div>
+    <a class="v-button v-home-button--gold" asp-controller="Venues" asp-action="Index">Browse venues</a>
+</section>

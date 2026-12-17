@@ -1,0 +1,62 @@
+@model Venue
+<fieldset class="v-form-group">
+    <legend>Venue information</legend>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Name">Venue name</label>
+        <input class="v-input" asp-for="Name" type="text" required aria-describedby="Name-error" />
+        <span asp-validation-for="Name" id="Name-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Category">Category</label>
+        <input class="v-input" asp-for="Category" type="text" required aria-describedby="Category-error" />
+        <span asp-validation-for="Category" id="Category-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Location">Location</label>
+        <input class="v-input" asp-for="Location" type="text" required aria-describedby="Location-error" />
+        <span asp-validation-for="Location" id="Location-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Capacity">Capacity</label>
+        <input class="v-input" asp-for="Capacity" type="number" min="1" max="50000" required aria-describedby="Capacity-error" />
+        <span asp-validation-for="Capacity" id="Capacity-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Amenity">Amenities (optional)</label>
+        <input class="v-input" asp-for="Amenity" type="text"  aria-describedby="Amenity-error" />
+        <span asp-validation-for="Amenity" id="Amenity-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Guidelines">Guidelines (optional)</label>
+        <textarea class="v-textarea" asp-for="Guidelines" rows="4" aria-describedby="Guidelines-error"></textarea>
+        <span asp-validation-for="Guidelines" id="Guidelines-error" class="v-field__message"></span>
+    </div>
+</fieldset>
+<fieldset class="v-form-group">
+    <legend>Rental rates (PHP)</legend>
+    <p>Leave night rates blank when the venue is unavailable for night rental.</p>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="DayInitialFourHoursFee">Day rate · first four hours</label>
+        <input class="v-input" asp-for="DayInitialFourHoursFee" type="number" min="0" max="1000000" step="0.01" required aria-describedby="DayInitialFourHoursFee-error" />
+        <span asp-validation-for="DayInitialFourHoursFee" id="DayInitialFourHoursFee-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="DayExtensionHourlyRate">Day rate · each extension hour</label>
+        <input class="v-input" asp-for="DayExtensionHourlyRate" type="number" min="0" max="1000000" step="0.01" required aria-describedby="DayExtensionHourlyRate-error" />
+        <span asp-validation-for="DayExtensionHourlyRate" id="DayExtensionHourlyRate-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="NightInitialFourHoursFee">Night rate · first four hours (optional)</label>
+        <input class="v-input" asp-for="NightInitialFourHoursFee" type="number" min="0" max="1000000" step="0.01" aria-describedby="NightInitialFourHoursFee-error" />
+        <span asp-validation-for="NightInitialFourHoursFee" id="NightInitialFourHoursFee-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="NightExtensionHourlyRate">Night rate · each extension hour (optional)</label>
+        <input class="v-input" asp-for="NightExtensionHourlyRate" type="number" min="0" max="1000000" step="0.01" aria-describedby="NightExtensionHourlyRate-error" />
+        <span asp-validation-for="NightExtensionHourlyRate" id="NightExtensionHourlyRate-error" class="v-field__message"></span>
+    </div>
+</fieldset>
+<fieldset class="v-form-group">
+    <legend>Rental availability</legend>
+    <label class="v-check"><input asp-for="IsRentable" /> Available for rental requests</label>
+</fieldset>

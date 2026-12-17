@@ -1,0 +1,19 @@
+@{
+    Layout = "_Layout";
+    ViewData["PageWidth"] = "narrow";
+}
+<section class="card-app v-card v-card--static v-auth-live" aria-labelledby="account-heading">
+    <header class="v-card__header">
+        <div>
+            <p class="v-card__subtitle">Venufied · PUP FAMO</p>
+            <h1 class="v-card__title" id="account-heading">@ViewData["Title"]</h1>
+        </div>
+    </header>
+    <div class="v-card__body">
+        @RenderBody()
+    </div>
+</section>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

@@ -1,0 +1,42 @@
+@model CalendarEvent
+<fieldset class="v-form-group">
+    <legend>Event information</legend>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Title">Event name</label>
+        <input class="v-input" asp-for="Title" type="text" required aria-describedby="Title-error" />
+        <span asp-validation-for="Title" id="Title-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="EventType">Event type</label>
+        <select class="v-select" asp-for="EventType" aria-describedby="EventType-error" required>
+            <option value="">Choose an event type</option>
+            <option value="@((int)CalendarEventType.Holiday)">Holiday</option>
+            <option value="@((int)CalendarEventType.UniversityEvent)">University event</option>
+        </select>
+        <span asp-validation-for="EventType" id="EventType-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="VenueId">Venue</label>
+        <select class="v-select" asp-for="VenueId" asp-items="ViewBag.VenueId" aria-describedby="VenueId-error"><option value="">All venues</option></select>
+        <span asp-validation-for="VenueId" id="VenueId-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="Description">Description (optional)</label>
+        <textarea class="v-textarea" asp-for="Description" rows="4" aria-describedby="Description-error"></textarea>
+        <span asp-validation-for="Description" id="Description-error" class="v-field__message"></span>
+    </div>
+</fieldset>
+<fieldset class="v-form-group">
+    <legend>Event schedule</legend>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="StartDateTime">Start date and time</label>
+        <input class="v-input" asp-for="StartDateTime" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required aria-describedby="StartDateTime-error" />
+        <span asp-validation-for="StartDateTime" id="StartDateTime-error" class="v-field__message"></span>
+    </div>
+    <div class="v-field">
+        <label class="v-field__label" asp-for="EndDateTime">End date and time</label>
+        <input class="v-input" asp-for="EndDateTime" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" required aria-describedby="EndDateTime-error" />
+        <span asp-validation-for="EndDateTime" id="EndDateTime-error" class="v-field__message"></span>
+    </div>
+    <label class="v-check"><input asp-for="BlocksVenues" /> Block venue reservations during this event</label>
+</fieldset>
