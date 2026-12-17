@@ -115,6 +115,29 @@ namespace Venufied_APPDEV.Controllers
                     return Forbid();
                 }
             }
+            else if (booking.Status == BookingStatus.Pending)
+            {
+                // 1. Find other Pending requests competing for this same venue & time
+                var competingPending = await _context.Bookings
+                    .Where(b =>
+                        b.Id != booking.Id &&
+                        b.VenueId == booking.VenueId &&
+                        b.Status == BookingStatus.Pending &&
+                        b.StartDateTime < booking.EndDateTime &&
+                        b.EndDateTime > booking.StartDateTime)
+                    .OrderBy(b => b.CreatedAtUtc)
+                    .ToListAsync();
+
+                ViewBag.CompetingPendingBookings = competingPending;
+
+                // 2. Check if another Approved booking already owns this slot
+                ViewBag.HasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
+                    b.Id != booking.Id &&
+                    b.VenueId == booking.VenueId &&
+                    b.Status == BookingStatus.Approved &&
+                    b.StartDateTime < booking.EndDateTime &&
+                    b.EndDateTime > booking.StartDateTime);
+            }
 
             return View(booking);
         }
@@ -136,6 +159,37 @@ namespace Venufied_APPDEV.Controllers
                 .ToListAsync();
 
             ViewBag.VenueId = new SelectList(rentableVenues, "Id", "Name", selectedVenueId);
+        }
+
+        // Helper: Builds the Feature 4 smart recommendations text for a rejected/displaced booking
+        private async Task<string?> BuildRecommendationsSummaryAsync(Booking booking)
+        {
+            var freeSlots = await _bookingService.GetFreeSlotsAsync(
+                booking.VenueId, booking.StartDateTime.Date);
+
+            var altVenues = await _bookingService.GetAlternativeVenuesAsync(
+                booking.StartDateTime,
+                booking.EndDateTime,
+                booking.ExpectedAttendees,
+                excludeVenueId: booking.VenueId);
+
+            var suggestionParts = new List<string>();
+
+            if (freeSlots.Any())
+            {
+                string slotsText = string.Join(", ", freeSlots.Take(3).Select(s => s.DisplayRange));
+                suggestionParts.Add($"Other free times at {booking.Venue?.Name ?? "this venue"}: {slotsText}");
+            }
+
+            if (altVenues.Any())
+            {
+                string venuesText = string.Join(", ", altVenues.Take(3).Select(v => $"{v.VenueName} (cap. {v.Capacity}, ₱{v.EstimatedFee:N0})"));
+                suggestionParts.Add($"Available alternative venues: {venuesText}");
+            }
+
+            return suggestionParts.Any()
+                ? string.Join(" | ", suggestionParts)
+                : null;
         }
 
         // LIVE FEE PREVIEW (JSON): GET /Bookings/PreviewFee?venueId=2&start=...&end=...
@@ -396,6 +450,27 @@ namespace Venufied_APPDEV.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            if (booking.Status == BookingStatus.Approved)
+            {
+                TempData["ErrorMessage"] = $"Booking #{booking.Id} is already approved.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 1. DOUBLE-BOOKING GUARDRAIL: Block approval if another Approved booking already overlaps
+            bool hasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
+                b.Id != booking.Id &&
+                b.VenueId == booking.VenueId &&
+                b.Status == BookingStatus.Approved &&
+                b.StartDateTime < booking.EndDateTime &&
+                b.EndDateTime > booking.StartDateTime);
+
+            if (hasApprovedOverlap)
+            {
+                TempData["ErrorMessage"] = $"Cannot approve Booking #{booking.Id}: another approved booking already overlaps this venue and time slot.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 2. Approve this booking & calculate final fee
             booking.IsVenueRentalWaived = waiveVenueRental;
             booking.IsEnergyFeeWaived = waiveEnergyFee;
             booking.AssessedEnergyFee = assessedEnergyFee ?? 0m;
@@ -408,7 +483,6 @@ namespace Venufied_APPDEV.Controllers
             booking.Status = BookingStatus.Approved;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
-            // Drop an in-app notification into the requester's mailbox
             _context.Notifications.Add(new Notification
             {
                 UserAccountId = booking.UserAccountId,
@@ -417,7 +491,55 @@ namespace Venufied_APPDEV.Controllers
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 
+            // Save the winner FIRST so Feature 4's free-slot calculator sees this time as booked
             await _context.SaveChangesAsync();
+
+            // 3. Find all competing Pending requests for the same venue and overlapping time
+            var competingRequests = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .Where(b =>
+                    b.Id != booking.Id &&
+                    b.VenueId == booking.VenueId &&
+                    b.Status == BookingStatus.Pending &&
+                    b.StartDateTime < booking.EndDateTime &&
+                    b.EndDateTime > booking.StartDateTime)
+                .ToListAsync();
+
+            var autoRejectedWithRecs = new List<(Booking Competitor, string? RecommendationsSummary)>();
+            string autoRejectReason = $"Automatically declined because another overlapping request for {booking.Venue?.Name ?? "this venue"} was approved by FAMO.";
+
+            foreach (var competitor in competingRequests)
+            {
+                competitor.Status = BookingStatus.Rejected;
+                competitor.FamoRemarks = autoRejectReason;
+                competitor.UpdatedAtUtc = DateTime.UtcNow;
+
+                string? recSummary = await BuildRecommendationsSummaryAsync(competitor);
+                autoRejectedWithRecs.Add((competitor, recSummary));
+
+                string notifMessage = $"Your booking for \"{competitor.EventTitle}\" at {competitor.Venue?.Name ?? "your chosen venue"} was automatically declined. {autoRejectReason}";
+                if (!string.IsNullOrWhiteSpace(recSummary))
+                {
+                    notifMessage += $" — {recSummary}";
+                }
+
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = competitor.UserAccountId,
+                    Title = "Booking Automatically Declined",
+                    Message = notifMessage,
+                    LinkUrl = $"/Bookings/Details/{competitor.Id}"
+                });
+            }
+
+            if (competingRequests.Count > 0)
+            {
+                await _context.SaveChangesAsync();
+            }
+
+            // 4. Send approval email to the winner + auto-rejection emails with recommendations to competitors
+            int failedEmails = 0;
 
             if (booking.UserAccount != null && booking.Venue != null)
             {
@@ -433,17 +555,52 @@ namespace Venufied_APPDEV.Controllers
                         booking.Status.ToString(),
                         booking.FinalTotalFee,
                         booking.FamoRemarks);
-
-                    TempData["SuccessMessage"] = $"Booking #{booking.Id} approved and email alert sent.";
                 }
                 catch
                 {
-                    TempData["WarningMessage"] = $"Booking #{booking.Id} approved, but the email alert could not be sent.";
+                    failedEmails++;
                 }
+            }
+
+            foreach (var (competitor, recSummary) in autoRejectedWithRecs)
+            {
+                if (competitor.UserAccount == null || competitor.Venue == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await _emailService.SendBookingStatusEmailAsync(
+                        competitor.UserAccount.Email,
+                        competitor.UserAccount.FullName,
+                        competitor.EventTitle,
+                        competitor.Venue.Name,
+                        competitor.StartDateTime,
+                        competitor.EndDateTime,
+                        competitor.Status.ToString(),
+                        null,
+                        competitor.FamoRemarks,
+                        recSummary);
+                }
+                catch
+                {
+                    failedEmails++;
+                }
+            }
+
+            // 5. Tell FAMO exactly what happened in the status banner
+            string competingNote = competingRequests.Count > 0
+                ? $" {competingRequests.Count} overlapping pending request(s) were automatically rejected and notified with alternative recommendations."
+                : string.Empty;
+
+            if (failedEmails > 0)
+            {
+                TempData["WarningMessage"] = $"Booking #{booking.Id} approved.{competingNote} ({failedEmails} email alert(s) could not be sent.)";
             }
             else
             {
-                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.";
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.{competingNote}";
             }
 
             return RedirectToAction(nameof(Index));
@@ -477,36 +634,8 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
-            // 1. Gather the exact same rule-based recommendations from BookingService
-            var freeSlots = await _bookingService.GetFreeSlotsAsync(
-                booking.VenueId, booking.StartDateTime.Date);
+            string? recommendationsSummary = await BuildRecommendationsSummaryAsync(booking);
 
-            var altVenues = await _bookingService.GetAlternativeVenuesAsync(
-                booking.StartDateTime,
-                booking.EndDateTime,
-                booking.ExpectedAttendees,
-                excludeVenueId: booking.VenueId);
-
-            // 2. Build a short, readable summary (top 3 slots + top 3 alternative venues)
-            var suggestionParts = new List<string>();
-
-            if (freeSlots.Any())
-            {
-                string slotsText = string.Join(", ", freeSlots.Take(3).Select(s => s.DisplayRange));
-                suggestionParts.Add($"Other free times at {booking.Venue?.Name ?? "this venue"}: {slotsText}");
-            }
-
-            if (altVenues.Any())
-            {
-                string venuesText = string.Join(", ", altVenues.Take(3).Select(v => $"{v.VenueName} (cap. {v.Capacity}, ₱{v.EstimatedFee:N0})"));
-                suggestionParts.Add($"Available alternative venues: {venuesText}");
-            }
-
-            string? recommendationsSummary = suggestionParts.Any()
-                ? string.Join(" | ", suggestionParts)
-                : null;
-
-            // 3. Drop an in-app notification into the requester's mailbox with recommendations
             string notifMessage = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was rejected. Remarks: {booking.FamoRemarks}";
             if (!string.IsNullOrWhiteSpace(recommendationsSummary))
             {
@@ -523,7 +652,6 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
-            // 4. Send the rejection email with the same recommendations
             if (booking.UserAccount != null && booking.Venue != null)
             {
                 try
