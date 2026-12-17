@@ -65,6 +65,14 @@ namespace Venufied_APPDEV.Services
             return booking.Status == BookingStatus.Assessed && booking.FinalTotalFee > 0;
         }
 
+        // Same stage as submitting a payment, but the O.R. details must already be entered
+        public bool CanVerifyPayment(Booking booking)
+        {
+            return CanSubmitPayment(booking)
+                && !string.IsNullOrWhiteSpace(booking.OfficialReceiptNumber)
+                && booking.OfficialReceiptDate != null;
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {

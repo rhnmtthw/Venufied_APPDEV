@@ -810,6 +810,46 @@ namespace Venufied_APPDEV.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // FAMO VERIFY PAYMENT (Assessed -> Paid): POST /Bookings/VerifyPayment/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> VerifyPayment(int id)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage and that the O.R. details were entered
+            if (!_bookingService.CanVerifyPayment(booking))
+            {
+                TempData["ErrorMessage"] = "Payment can only be verified for an Assessed booking with Official Receipt details.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Move to Paid
+            booking.Status = BookingStatus.Paid;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 4. Notify the user
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Payment Verified",
+                Message = $"FAMO verified your payment (O.R. No. {booking.OfficialReceiptNumber}) for \"{booking.EventTitle}\". Please wait for FAMO's final confirmation.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
+            // 5. Save everything together
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Payment for Booking #{booking.Id} verified. It is now ready for final confirmation.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         // FAMO APPROVE: POST /Bookings/Approve/5
         [HttpPost]
         [ValidateAntiForgeryToken]

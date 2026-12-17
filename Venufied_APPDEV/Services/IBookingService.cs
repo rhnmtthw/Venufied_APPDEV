@@ -38,5 +38,7 @@ namespace Venufied_APPDEV.Services
             bool waiveEnergyFee);
 
         bool CanSubmitPayment(Booking booking);
+
+        bool CanVerifyPayment(Booking booking);
     }
 }
