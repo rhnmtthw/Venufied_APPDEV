@@ -26,5 +26,6 @@ namespace Venufied_APPDEV.Services
 
         DateTime GetCancellationDeadline(Booking booking);
         bool CanUserCancel(Booking booking, DateTime now);
+        bool CanReturnForReupload(Booking booking);
     }
 }

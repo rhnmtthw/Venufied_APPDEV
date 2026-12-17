@@ -30,6 +30,11 @@ namespace Venufied_APPDEV.Services
             return now < GetCancellationDeadline(booking);
         }
 
+        public bool CanReturnForReupload(Booking booking)
+        {
+            return booking.Status == BookingStatus.Endorsed;
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {

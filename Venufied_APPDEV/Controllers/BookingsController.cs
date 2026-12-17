@@ -611,6 +611,57 @@ namespace Venufied_APPDEV.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // FAMO RETURN FOR RE-UPLOAD (Endorsed -> Pending): POST /Bookings/ReturnForReupload/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> ReturnForReupload(int id, string? famoRemarks)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage
+            if (!_bookingService.CanReturnForReupload(booking))
+            {
+                TempData["ErrorMessage"] = "Only Endorsed bookings can be returned for re-upload.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Require a remark
+            string remarks = famoRemarks?.Trim() ?? string.Empty;
+            if (remarks.Length == 0 || remarks.Length > 500)
+            {
+                TempData["ErrorMessage"] = "Please enter a remark (up to 500 characters) explaining what needs to be re-uploaded.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Send it back to Pending and unlink the old PDFs
+            booking.Status = BookingStatus.Pending;
+            booking.FamoRemarks = remarks;
+            booking.ApprovedEventRequestPdfPath = null;
+            booking.EndorsementPdfPath = null;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 5. Notify the user
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Documents Returned for Re-upload",
+                Message = $"FAMO returned the documents for \"{booking.EventTitle}\". Open the booking to read the remarks, then upload both PDFs again.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
+            // 6. Save everything together
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} was returned to the requester for re-upload.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         // FAMO APPROVE: POST /Bookings/Approve/5
         [HttpPost]
         [ValidateAntiForgeryToken]
