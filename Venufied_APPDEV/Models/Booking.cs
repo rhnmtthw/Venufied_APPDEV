@@ -25,7 +25,8 @@ namespace Venufied_APPDEV.Models
         Assessed = 3,
         Confirmed = 4,
         Rejected = 5,
-        Cancelled = 6
+        Cancelled = 6,
+        Paid = 7
     }
 
     public class Booking
@@ -137,6 +138,11 @@ namespace Venufied_APPDEV.Models
         [Column(TypeName = "decimal(10,2)")]
         [Range(0, 1000000)]
         public decimal? AssessedVenueRentalFee { get; set; }
+
+        [StringLength(50)]
+        public string? OfficialReceiptNumber { get; set; }
+
+        public DateTime? OfficialReceiptDate { get; set; }
 
         public ICollection<BookingEquipment> EquipmentItems { get; set; } = new List<BookingEquipment>();
 

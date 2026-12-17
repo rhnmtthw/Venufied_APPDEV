@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217142851_AddOvpsasWorkflowAndEquipment";
+    public override string LastMigrationId => "20261217153818_AddOfficialReceiptFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -116,6 +116,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("NatureOfActivity")
                     .HasColumnType("int");
+
+                b.Property<DateTime?>("OfficialReceiptDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("OfficialReceiptNumber")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<string>("PersonInCharge")
                     .IsRequired()

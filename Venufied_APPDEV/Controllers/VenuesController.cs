@@ -164,13 +164,14 @@ namespace Venufied_APPDEV.Controllers
 
             await _context.SaveChangesAsync();
 
-            // 2. If any rate changed, alert unique requesters with upcoming Pending/Approved bookings
+            // 2. If any rate changed, alert unique requesters with upcoming active bookings
             if (ratesChanged)
             {
                 var affectedUsers = await _context.Bookings
                     .Include(b => b.UserAccount)
                     .Where(b => b.VenueId == existingVenue.Id
-                        && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed)
+                        && b.Status != BookingStatus.Rejected
+                        && b.Status != BookingStatus.Cancelled
                         && b.StartDateTime >= DateTime.Now
                         && b.UserAccount != null)
                     .Select(b => b.UserAccount!)

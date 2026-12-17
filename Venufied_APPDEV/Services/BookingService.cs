@@ -13,6 +13,110 @@ namespace Venufied_APPDEV.Services
             _context = context;
         }
 
+        private const int CancellationCutoffHours = 48;
+
+        public DateTime GetCancellationDeadline(Booking booking)
+        {
+            return booking.StartDateTime.AddHours(-CancellationCutoffHours);
+        }
+
+        public bool CanUserCancel(Booking booking, DateTime now)
+        {
+            if (booking.Status == BookingStatus.Cancelled || booking.Status == BookingStatus.Rejected)
+            {
+                return false;
+            }
+
+            return now < GetCancellationDeadline(booking);
+        }
+
+        public bool CanReturnForReupload(Booking booking)
+        {
+            return booking.Status == BookingStatus.Endorsed;
+        }
+
+        public bool CanAssessFees(Booking booking)
+        {
+            return booking.Status == BookingStatus.Endorsed;
+        }
+
+        // Saves the assessed fees and waivers, then totals only the fees that were not waived
+        public void ApplyFeeAssessment(
+            Booking booking,
+            decimal venueRentalFee,
+            decimal energyFee,
+            bool waiveVenueRental,
+            bool waiveEnergyFee)
+        {
+            booking.AssessedVenueRentalFee = venueRentalFee;
+            booking.AssessedEnergyFee = energyFee;
+            booking.IsVenueRentalWaived = waiveVenueRental;
+            booking.IsEnergyFeeWaived = waiveEnergyFee;
+
+            decimal venueFeeToPay = waiveVenueRental ? 0m : venueRentalFee;
+            decimal energyFeeToPay = waiveEnergyFee ? 0m : energyFee;
+
+            booking.FinalTotalFee = venueFeeToPay + energyFeeToPay;
+        }
+
+        // Zero-fee bookings skip payment, so there must be an amount to pay
+        public bool CanSubmitPayment(Booking booking)
+        {
+            return booking.Status == BookingStatus.Assessed && booking.FinalTotalFee > 0;
+        }
+
+        // Same stage as submitting a payment, but the O.R. details must already be entered
+        public bool CanVerifyPayment(Booking booking)
+        {
+            return CanSubmitPayment(booking)
+                && !string.IsNullOrWhiteSpace(booking.OfficialReceiptNumber)
+                && booking.OfficialReceiptDate != null;
+        }
+
+        // Paid bookings can be confirmed. Zero-fee bookings skip Paid and go straight from Assessed
+        public bool CanConfirm(Booking booking)
+        {
+            return booking.Status == BookingStatus.Paid
+                || (booking.Status == BookingStatus.Assessed && booking.FinalTotalFee == 0);
+        }
+
+        // FAMO can reject at any stage before Confirmed
+        public bool CanReject(Booking booking)
+        {
+            return booking.Status == BookingStatus.Pending
+                || booking.Status == BookingStatus.Endorsed
+                || booking.Status == BookingStatus.Assessed
+                || booking.Status == BookingStatus.Paid;
+        }
+
+        // True if another Confirmed booking already holds this venue and time
+        public async Task<bool> HasConfirmedOverlapAsync(Booking booking)
+        {
+            return await _context.Bookings.AnyAsync(b =>
+                b.Id != booking.Id &&
+                b.VenueId == booking.VenueId &&
+                b.Status == BookingStatus.Confirmed &&
+                b.StartDateTime < booking.EndDateTime &&
+                b.EndDateTime > booking.StartDateTime);
+        }
+
+        // All unfinished requests for the same venue and an overlapping time
+        public async Task<List<Booking>> GetCompetingRequestsAsync(Booking booking)
+        {
+            return await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .Where(b => b.Id != booking.Id
+                            && b.VenueId == booking.VenueId
+                            && (b.Status == BookingStatus.Pending
+                                || b.Status == BookingStatus.Endorsed
+                                || b.Status == BookingStatus.Assessed
+                                || b.Status == BookingStatus.Paid)
+                            && b.StartDateTime < booking.EndDateTime
+                            && b.EndDateTime > booking.StartDateTime)
+                .ToListAsync();
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {
@@ -83,7 +187,8 @@ namespace Venufied_APPDEV.Services
             bool hasInReviewOverlap = overlappingBookings
                 .Any(b => b.Status == BookingStatus.Pending
                        || b.Status == BookingStatus.Endorsed
-                       || b.Status == BookingStatus.Assessed);
+                       || b.Status == BookingStatus.Assessed
+                       || b.Status == BookingStatus.Paid);
 
             if (hasConfirmedOverlap)
             {
@@ -281,7 +386,8 @@ namespace Venufied_APPDEV.Services
                 .AnyAsync(b => b.VenueId == venueId
                                && (b.Status == BookingStatus.Pending
                                    || b.Status == BookingStatus.Endorsed
-                                   || b.Status == BookingStatus.Assessed)
+                                   || b.Status == BookingStatus.Assessed
+                                   || b.Status == BookingStatus.Paid)
                                && b.StartDateTime < end
                                && b.EndDateTime > start);
 

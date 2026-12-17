@@ -177,6 +177,7 @@ namespace Venufied_APPDEV.Controllers
                 - Nighttime window: 8:00 PM to 12:00 MN (only available for venues that have Night rates).
                 - Only venues marked "Rentable" can be reserved.
                 - You are READ-ONLY: you cannot create, approve, reject, or cancel bookings. Direct users to /Bookings/Create to submit a request.
+                - BOOKING STAGES: Pending (shown to users as "Submitted"), Endorsed, Assessed, and Paid are requests still in progress. Only Confirmed reserves the slot.
                 - STRICT 30-DAY SCHEDULE LIMIT: You ONLY have live booking and holiday data up to the exact "LIVE SCHEDULE COVERAGE WINDOW" end date shown below. If a user asks whether a venue is free or available on ANY date AFTER that end date, you MUST NOT say it is available or has no bookings—politely state that you can only check live schedules up to that end date and direct them to /CalendarEvents to check later dates.
                 - Use plain text only. Do NOT use Markdown symbols like ** or *. Use a dash (-) or bullet (•) for lists instead.
                 - Keep answers concise, friendly, and clear (2-4 short sentences or a brief bullet list).
@@ -205,13 +206,14 @@ namespace Venufied_APPDEV.Controllers
                 .OrderBy(c => c.StartDateTime)
                 .ToListAsync();
 
-            // 3. Pending & Approved Bookings (next 30 days — STRICT DATA MINIMIZATION)
+            // 3. Active Bookings (next 30 days — STRICT DATA MINIMIZATION)
             var upcomingBookings = await _context.Bookings
                 .AsNoTracking()
                 .Include(b => b.Venue)
                 .Where(b => b.EndDateTime >= now
                             && b.StartDateTime <= thirtyDaysFromNow
-                            && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed))
+                            && b.Status != BookingStatus.Rejected
+                            && b.Status != BookingStatus.Cancelled)
                 .OrderBy(b => b.StartDateTime)
                 .Select(b => new
                 {
@@ -257,7 +259,7 @@ namespace Venufied_APPDEV.Controllers
             sb.AppendLine("=== 3. ACTIVE VENUE BOOKINGS (NEXT 30 DAYS — SCHEDULE SLOTS ONLY) ===");
             if (upcomingBookings.Count == 0)
             {
-                sb.AppendLine("- No Pending or Approved bookings in the next 30 days.");
+                sb.AppendLine("- No active bookings in the next 30 days.");
             }
             else
             {

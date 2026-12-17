@@ -69,15 +69,20 @@ namespace Venufied_APPDEV.Controllers
 
             if (User.IsInRole("Admin"))
             {
+                // "Pending" here means every request still in progress, not just newly submitted ones
                 ViewBag.PendingCount = await _context.Bookings
-                    .CountAsync(b => b.Status == BookingStatus.Pending);
+                    .CountAsync(b => b.Status == BookingStatus.Pending
+                                  || b.Status == BookingStatus.Endorsed
+                                  || b.Status == BookingStatus.Assessed
+                                  || b.Status == BookingStatus.Paid);
 
                 ViewBag.ApprovedCount = await _context.Bookings
                     .CountAsync(b => b.Status == BookingStatus.Confirmed);
 
                 ViewBag.FlaggedWarningsCount = await _context.Bookings
                     .CountAsync(b =>
-                        (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed) &&
+                        b.Status != BookingStatus.Rejected &&
+                        b.Status != BookingStatus.Cancelled &&
                         (b.HasScheduleConflictWarning || b.HasCapacityWarning));
 
                 ViewBag.RentableVenuesCount = await _context.Venues
@@ -110,34 +115,32 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (!User.IsInRole("Admin"))
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bool isOwner = int.TryParse(userIdClaim, out int currentUserId) && booking.UserAccountId == currentUserId;
+            bool isAdmin = User.IsInRole("Admin");
+
+            if (!isOwner && !isAdmin)
             {
-                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
-                {
-                    return Forbid();
-                }
+                return Forbid();
             }
-            else if (booking.Status == BookingStatus.Pending)
+
+            // Tell the view which buttons and forms to show
+            ViewBag.CancellationDeadline = _bookingService.GetCancellationDeadline(booking);
+            ViewBag.CanUserCancel = isOwner && _bookingService.CanUserCancel(booking, DateTime.Now);
+            ViewBag.CanSubmitPayment = isOwner && _bookingService.CanSubmitPayment(booking);
+
+            ViewBag.CanReturnForReupload = isAdmin && _bookingService.CanReturnForReupload(booking);
+            ViewBag.CanAssessFees = isAdmin && _bookingService.CanAssessFees(booking);
+            ViewBag.CanVerifyPayment = isAdmin && _bookingService.CanVerifyPayment(booking);
+            ViewBag.CanConfirm = isAdmin && _bookingService.CanConfirm(booking);
+            ViewBag.CanReject = isAdmin && _bookingService.CanReject(booking);
+
+            // While FAMO can still act on this booking, show who else wants the slot
+            if (isAdmin && _bookingService.CanReject(booking))
             {
-                var competingPending = await _context.Bookings
-                    .Where(b =>
-                        b.Id != booking.Id &&
-                        b.VenueId == booking.VenueId &&
-                        b.Status == BookingStatus.Pending &&
-                        b.StartDateTime < booking.EndDateTime &&
-                        b.EndDateTime > booking.StartDateTime)
-                    .OrderBy(b => b.CreatedAtUtc)
-                    .ToListAsync();
-
-                ViewBag.CompetingPendingBookings = competingPending;
-
-                ViewBag.HasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
-                    b.Id != booking.Id &&
-                    b.VenueId == booking.VenueId &&
-                    b.Status == BookingStatus.Confirmed &&
-                    b.StartDateTime < booking.EndDateTime &&
-                    b.EndDateTime > booking.StartDateTime);
+                var competingRequests = await _bookingService.GetCompetingRequestsAsync(booking);
+                ViewBag.CompetingPendingBookings = competingRequests.OrderBy(b => b.CreatedAtUtc).ToList();
+                ViewBag.HasApprovedOverlap = await _bookingService.HasConfirmedOverlapAsync(booking);
             }
 
             return View(booking);
@@ -596,10 +599,9 @@ namespace Venufied_APPDEV.Controllers
             }
 
             // Requester can only self-cancel at least 48 hours before StartDateTime
-            TimeSpan timeUntilStart = booking.StartDateTime - DateTime.Now;
-            if (timeUntilStart.TotalHours < 48)
+            if (!_bookingService.CanUserCancel(booking, DateTime.Now))
             {
-                TempData["ErrorMessage"] = "Self-cancellation is only allowed at least 48 hours before the scheduled start time. Please contact FAMO directly.";
+                TempData["ErrorMessage"] = "Self-cancellation is only allowed at least 48 hours ...";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -612,17 +614,13 @@ namespace Venufied_APPDEV.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // FAMO APPROVE: POST /Bookings/Approve/5
+        // FAMO RETURN FOR RE-UPLOAD (Endorsed -> Pending): POST /Bookings/ReturnForReupload/5
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Roles = "Admin")]
-        public async Task<IActionResult> Approve(
-            int id,
-            decimal? assessedEnergyFee,
-            bool waiveVenueRental = false,
-            bool waiveEnergyFee = false,
-            string? famoRemarks = null)
+        public async Task<IActionResult> ReturnForReupload(int id, string? famoRemarks)
         {
+            // 1. Find the booking
             var booking = await _context.Bookings
                 .Include(b => b.UserAccount)
                 .Include(b => b.Venue)
@@ -633,81 +631,315 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (booking.Status == BookingStatus.Cancelled)
+            // 2. Check the stage
+            if (!_bookingService.CanReturnForReupload(booking))
             {
-                TempData["ErrorMessage"] = "Cannot approve a booking that was already cancelled.";
-                return RedirectToAction(nameof(Index));
-            }
-
-            if (booking.Status == BookingStatus.Confirmed)
-            {
-                TempData["ErrorMessage"] = $"Booking #{booking.Id} is already approved.";
+                TempData["ErrorMessage"] = "Only Endorsed bookings can be returned for re-upload.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            // 1. DOUBLE-BOOKING GUARDRAIL: Block approval if another Approved booking already overlaps
-            bool hasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
-                b.Id != booking.Id &&
-                b.VenueId == booking.VenueId &&
-                b.Status == BookingStatus.Confirmed &&
-                b.StartDateTime < booking.EndDateTime &&
-                b.EndDateTime > booking.StartDateTime);
-
-            if (hasApprovedOverlap)
+            // 3. Require a remark
+            string remarks = famoRemarks?.Trim() ?? string.Empty;
+            if (remarks.Length == 0 || remarks.Length > 500)
             {
-                TempData["ErrorMessage"] = $"Cannot approve Booking #{booking.Id}: another approved booking already overlaps this venue and time slot.";
+                TempData["ErrorMessage"] = "Please enter a remark (up to 500 characters) explaining what needs to be re-uploaded.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
-            // 2. Approve this booking & calculate final fee
-            booking.IsVenueRentalWaived = waiveVenueRental;
-            booking.IsEnergyFeeWaived = waiveEnergyFee;
-            booking.AssessedEnergyFee = assessedEnergyFee ?? 0m;
+            // 4. Send it back to Pending and unlink the old PDFs
+            booking.Status = BookingStatus.Pending;
+            booking.FamoRemarks = remarks;
+            booking.ApprovedEventRequestPdfPath = null;
+            booking.EndorsementPdfPath = null;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
 
-            decimal effectiveVenueFee = booking.IsVenueRentalWaived ? 0m : booking.EstimatedVenueRentalFee;
-            decimal effectiveEnergyFee = booking.IsEnergyFeeWaived ? 0m : (booking.AssessedEnergyFee ?? 0m);
+            // 5. Notify the user
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Documents Returned for Re-upload",
+                Message = $"FAMO returned the documents for \"{booking.EventTitle}\". Open the booking to read the remarks, then upload both PDFs again.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
 
-            booking.FinalTotalFee = effectiveVenueFee + effectiveEnergyFee;
-            booking.FamoRemarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
+            // 6. Save everything together
+            await _context.SaveChangesAsync();
+
+            // 7. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Returned") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} was returned to the requester for re-upload.{emailNote}";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // FAMO ASSESS FEES (Endorsed -> Assessed): POST /Bookings/AssessFees/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AssessFees(
+            int id,
+            decimal? assessedVenueRentalFee,
+            decimal? assessedEnergyFee,
+            bool waiveVenueRental = false,
+            bool waiveEnergyFee = false,
+            string? famoRemarks = null)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage
+            if (!_bookingService.CanAssessFees(booking))
+            {
+                TempData["ErrorMessage"] = "Only Endorsed bookings can be assessed.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Check the input
+            if (assessedEnergyFee == null && !waiveEnergyFee)
+            {
+                TempData["ErrorMessage"] = "Please enter the energy fee (0 if none) or mark it as waived.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // A blank venue fee means FAMO accepts the system's estimate
+            decimal venueFee = assessedVenueRentalFee ?? booking.EstimatedVenueRentalFee;
+            decimal energyFee = assessedEnergyFee ?? 0m;
+
+            if (venueFee < 0 || venueFee > 1000000 || energyFee < 0 || energyFee > 1000000)
+            {
+                TempData["ErrorMessage"] = "Fees must be between ₱0 and ₱1,000,000.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            string? remarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
+            if (remarks?.Length > 500)
+            {
+                TempData["ErrorMessage"] = "FAMO remarks must be 500 characters or fewer.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Save the assessment and move to Assessed
+            _bookingService.ApplyFeeAssessment(booking, venueFee, energyFee, waiveVenueRental, waiveEnergyFee);
+            booking.FamoRemarks = remarks;
+            booking.Status = BookingStatus.Assessed;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 5. Notify the user of the amount to pay
+            string paymentNote = booking.FinalTotalFee > 0
+                ? $"Amount to pay: ₱{booking.FinalTotalFee:N2}. After paying, enter your Official Receipt number and date on the booking page."
+                : "All fees are ₱0.00, so no payment is needed. Please wait for FAMO's final confirmation.";
+
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Fees Assessed",
+                Message = $"FAMO assessed the fees for \"{booking.EventTitle}\". {paymentNote}",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
+            // 6. Save everything together
+            await _context.SaveChangesAsync();
+
+            // 7. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Assessed") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} assessed. Final total: ₱{booking.FinalTotalFee:N2}.{emailNote}";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // SUBMIT PAYMENT (Requester, status stays Assessed): POST /Bookings/SubmitPayment/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitPayment(
+            int id,
+            string? officialReceiptNumber,
+            DateTime? officialReceiptDate)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Only the booking owner can submit payment details
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
+            {
+                return Forbid();
+            }
+
+            // 3. Check the stage
+            if (!_bookingService.CanSubmitPayment(booking))
+            {
+                TempData["ErrorMessage"] = "Payment details can only be submitted for an Assessed booking with an amount to pay.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Check the input
+            string receiptNumber = officialReceiptNumber?.Trim() ?? string.Empty;
+            if (receiptNumber.Length == 0 || receiptNumber.Length > 50)
+            {
+                TempData["ErrorMessage"] = "Please enter the Official Receipt number (up to 50 characters).";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (officialReceiptDate == null || officialReceiptDate.Value.Date > DateTime.Today)
+            {
+                TempData["ErrorMessage"] = "Please enter a valid Official Receipt date that is not in the future.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 5. Save the receipt details. Status stays Assessed until FAMO verifies the payment
+            booking.OfficialReceiptNumber = receiptNumber;
+            booking.OfficialReceiptDate = officialReceiptDate.Value.Date;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 6. Notify all FAMO Admins
+            var adminIds = await _context.UserAccounts
+                .Where(u => u.Role == UserRole.Admin)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = adminId,
+                    Title = "Payment Submitted for Verification",
+                    Message = $"Booking #{booking.Id} (\"{booking.EventTitle}\") has O.R. No. {receiptNumber} dated {booking.OfficialReceiptDate:MMM dd, yyyy} for ₱{booking.FinalTotalFee:N2}. Please verify the payment.",
+                    LinkUrl = $"/Bookings/Details/{booking.Id}"
+                });
+            }
+
+            // 7. Save everything together
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Payment details submitted! FAMO will verify your Official Receipt.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // FAMO VERIFY PAYMENT (Assessed -> Paid): POST /Bookings/VerifyPayment/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> VerifyPayment(int id)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage and that the O.R. details were entered
+            if (!_bookingService.CanVerifyPayment(booking))
+            {
+                TempData["ErrorMessage"] = "Payment can only be verified for an Assessed booking with Official Receipt details.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Move to Paid
+            booking.Status = BookingStatus.Paid;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 4. Notify the user
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Payment Verified",
+                Message = $"FAMO verified your payment (O.R. No. {booking.OfficialReceiptNumber}) for \"{booking.EventTitle}\". Please wait for FAMO's final confirmation.",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
+            // 5. Save everything together
+            await _context.SaveChangesAsync();
+
+            // 6. Email the user too. A failed email does not undo the change
+            string emailNote = await TrySendStatusEmailAsync(booking, "Paid") ? string.Empty : " (The email alert could not be sent.)";
+
+            TempData["SuccessMessage"] = $"Payment for Booking #{booking.Id} verified. It is now ready for final confirmation.{emailNote}";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // FAMO CONFIRM (Paid -> Confirmed, or Assessed -> Confirmed if the total is 0): POST /Bookings/Confirm/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Confirm(int id)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings
+                .Include(b => b.UserAccount)
+                .Include(b => b.Venue)
+                .FirstOrDefaultAsync(b => b.Id == id);
+
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage
+            if (!_bookingService.CanConfirm(booking))
+            {
+                TempData["ErrorMessage"] = "Only Paid bookings, or Assessed bookings with no fees to pay, can be confirmed.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. DOUBLE-BOOKING GUARDRAIL: stop if another Confirmed booking already overlaps
+            if (await _bookingService.HasConfirmedOverlapAsync(booking))
+            {
+                TempData["ErrorMessage"] = $"Cannot confirm Booking #{booking.Id}: another confirmed booking already overlaps this venue and time slot.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Confirm and notify the user
             booking.Status = BookingStatus.Confirmed;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
             _context.Notifications.Add(new Notification
             {
                 UserAccountId = booking.UserAccountId,
-                Title = "Booking Approved",
-                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was approved. Final fee: ₱{booking.FinalTotalFee:N2}.",
+                Title = "Booking Confirmed",
+                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} is confirmed. Final fee: ₱{booking.FinalTotalFee:N2}.",
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 
-            // Save the winner FIRST so Feature 4's free-slot calculator sees this time as booked
+            // Save the winner FIRST so the free-slot calculator sees this time as booked
             await _context.SaveChangesAsync();
 
-            // 3. Find all competing Pending requests for the same venue and overlapping time
-            var competingRequests = await _context.Bookings
-                .Include(b => b.UserAccount)
-                .Include(b => b.Venue)
-                .Where(b =>
-                    b.Id != booking.Id &&
-                    b.VenueId == booking.VenueId &&
-                    b.Status == BookingStatus.Pending &&
-                    b.StartDateTime < booking.EndDateTime &&
-                    b.EndDateTime > booking.StartDateTime)
-                .ToListAsync();
-
+            // 5. Auto-reject every competing request and suggest alternatives
+            var competingRequests = await _bookingService.GetCompetingRequestsAsync(booking);
             var autoRejectedWithRecs = new List<(Booking Competitor, string? RecommendationsSummary)>();
-            string autoRejectReason = $"Automatically declined because another overlapping request for {booking.Venue?.Name ?? "this venue"} was approved by FAMO.";
 
             foreach (var competitor in competingRequests)
             {
+                string reason = $"Automatically declined because another overlapping request for {booking.Venue?.Name ?? "this venue"} was confirmed by FAMO.";
+                if (!string.IsNullOrWhiteSpace(competitor.OfficialReceiptNumber))
+                {
+                    reason += " You already submitted payment details, so please contact FAMO about your payment.";
+                }
+
                 competitor.Status = BookingStatus.Rejected;
-                competitor.FamoRemarks = autoRejectReason;
+                competitor.FamoRemarks = reason;
                 competitor.UpdatedAtUtc = DateTime.UtcNow;
 
                 string? recSummary = await BuildRecommendationsSummaryAsync(competitor);
                 autoRejectedWithRecs.Add((competitor, recSummary));
 
-                string notifMessage = $"Your booking for \"{competitor.EventTitle}\" at {competitor.Venue?.Name ?? "your chosen venue"} was automatically declined. {autoRejectReason}";
+                string notifMessage = $"Your booking for \"{competitor.EventTitle}\" was declined. {reason}";
                 if (!string.IsNullOrWhiteSpace(recSummary))
                 {
                     notifMessage += $" — {recSummary}";
@@ -717,7 +949,7 @@ namespace Venufied_APPDEV.Controllers
                 {
                     UserAccountId = competitor.UserAccountId,
                     Title = "Booking Automatically Declined",
-                    Message = notifMessage,
+                    Message = LimitLength(notifMessage, 500),
                     LinkUrl = $"/Bookings/Details/{competitor.Id}"
                 });
             }
@@ -727,7 +959,7 @@ namespace Venufied_APPDEV.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            // 4. Send approval email to the winner + auto-rejection emails with recommendations to competitors
+            // 6. Email the confirmed user, and the declined users with their recommendations
             int failedEmails = 0;
 
             if (booking.UserAccount != null && booking.Venue != null)
@@ -778,21 +1010,56 @@ namespace Venufied_APPDEV.Controllers
                 }
             }
 
-            // 5. Tell FAMO exactly what happened in the status banner
+            // 7. Tell FAMO exactly what happened in the status banner
             string competingNote = competingRequests.Count > 0
-                ? $" {competingRequests.Count} overlapping pending request(s) were automatically rejected and notified with alternative recommendations."
+                ? $" {competingRequests.Count} overlapping request(s) were automatically rejected and notified."
                 : string.Empty;
 
             if (failedEmails > 0)
             {
-                TempData["WarningMessage"] = $"Booking #{booking.Id} approved.{competingNote} ({failedEmails} email alert(s) could not be sent.)";
+                TempData["WarningMessage"] = $"Booking #{booking.Id} confirmed.{competingNote} ({failedEmails} email alert(s) could not be sent.)";
             }
             else
             {
-                TempData["SuccessMessage"] = $"Booking #{booking.Id} approved.{competingNote}";
+                TempData["SuccessMessage"] = $"Booking #{booking.Id} confirmed.{competingNote}";
             }
 
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Helper: Emails the requester about a stage change. Returns false if the email could not be sent
+        private async Task<bool> TrySendStatusEmailAsync(Booking booking, string statusLabel)
+        {
+            if (booking.UserAccount == null || booking.Venue == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                await _emailService.SendBookingStatusEmailAsync(
+                    booking.UserAccount.Email,
+                    booking.UserAccount.FullName,
+                    booking.EventTitle,
+                    booking.Venue.Name,
+                    booking.StartDateTime,
+                    booking.EndDateTime,
+                    statusLabel,
+                    booking.FinalTotalFee,
+                    booking.FamoRemarks);
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Helper: Shortens text to fit a database column limit
+        private static string LimitLength(string text, int maxLength)
+        {
+            return text.Length <= maxLength ? text : text[..(maxLength - 3)] + "...";
         }
 
         // FAMO REJECT: POST /Bookings/Reject/5
@@ -811,14 +1078,21 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (string.IsNullOrWhiteSpace(famoRemarks))
+            if (!_bookingService.CanReject(booking))
             {
-                TempData["ErrorMessage"] = "Please enter FAMO remarks explaining why this booking is being rejected.";
+                TempData["ErrorMessage"] = "Only bookings that are not yet confirmed, rejected, or cancelled can be rejected.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            string remarks = famoRemarks?.Trim() ?? string.Empty;
+            if (remarks.Length == 0 || remarks.Length > 500)
+            {
+                TempData["ErrorMessage"] = "Please enter FAMO remarks (up to 500 characters) explaining why this booking is being rejected.";
                 return RedirectToAction(nameof(Details), new { id });
             }
 
             booking.Status = BookingStatus.Rejected;
-            booking.FamoRemarks = famoRemarks.Trim();
+            booking.FamoRemarks = remarks;
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
@@ -835,7 +1109,7 @@ namespace Venufied_APPDEV.Controllers
             {
                 UserAccountId = booking.UserAccountId,
                 Title = "Booking Rejected",
-                Message = notifMessage,
+                Message = LimitLength(notifMessage, 500),
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 
