@@ -156,12 +156,62 @@ namespace Venufied_APPDEV.Controllers
             }
 
             var feeResult = _bookingService.CalculateEstimatedVenueFee(venue, start, end);
-    
+
             return Json(new
             {
                 isValid = feeResult.IsValid,
                 estimatedFee = feeResult.EstimatedFee,
                 errorMessage = feeResult.ErrorMessage
+            });
+        }
+
+        // LIVE CONFLICT & SMART RECOMMENDATIONS
+        [HttpGet]
+        public async Task<IActionResult> CheckConflict(
+            int venueId,
+            DateTime start,
+            DateTime end,
+            int expectedAttendees = 1)
+        {
+            if (venueId <= 0 || end <= start)
+            {
+                return Json(new
+                {
+                    hasAnyConflict = false,
+                    conflictMessage = (string?)null,
+                    sameVenueFreeSlots = Array.Empty<object>(),
+                    alternativeVenues = Array.Empty<object>()
+                });
+            }
+
+            int attendees = expectedAttendees < 1 ? 1 : expectedAttendees;
+
+            var result = await _bookingService.CheckConflictAndRecommendationsAsync(
+                venueId, start, end, attendees);
+
+            return Json(new
+            {
+                hasAnyConflict = result.HasAnyConflict,
+                hasApprovedConflict = result.HasApprovedConflict,
+                hasPendingConflict = result.HasPendingConflict,
+                hasBlockingCalendarEvent = result.HasBlockingCalendarEvent,
+                conflictMessage = result.ConflictMessage,
+                sameVenueFreeSlots = result.SameVenueFreeSlots.Select(s => new
+                {
+                    start = s.Start.ToString("yyyy-MM-ddTHH:mm"),
+                    end = s.End.ToString("yyyy-MM-ddTHH:mm"),
+                    displayRange = s.DisplayRange
+                }),
+                alternativeVenues = result.AlternativeVenues.Select(v => new
+                {
+                    venueId = v.VenueId,
+                    venueName = v.VenueName,
+                    category = v.Category,
+                    location = v.Location,
+                    capacity = v.Capacity,
+                    amenity = v.Amenity,
+                    estimatedFee = v.EstimatedFee
+                })
             });
         }
 
@@ -425,17 +475,55 @@ namespace Venufied_APPDEV.Controllers
             booking.FamoRemarks = famoRemarks.Trim();
             booking.UpdatedAtUtc = DateTime.UtcNow;
 
-            // Drop an in-app notification into the requester's mailbox
+            await _context.SaveChangesAsync();
+
+            // 1. Gather the exact same rule-based recommendations from BookingService
+            var freeSlots = await _bookingService.GetFreeSlotsAsync(
+                booking.VenueId, booking.StartDateTime.Date);
+
+            var altVenues = await _bookingService.GetAlternativeVenuesAsync(
+                booking.StartDateTime,
+                booking.EndDateTime,
+                booking.ExpectedAttendees,
+                excludeVenueId: booking.VenueId);
+
+            // 2. Build a short, readable summary (top 3 slots + top 3 alternative venues)
+            var suggestionParts = new List<string>();
+
+            if (freeSlots.Any())
+            {
+                string slotsText = string.Join(", ", freeSlots.Take(3).Select(s => s.DisplayRange));
+                suggestionParts.Add($"Other free times at {booking.Venue?.Name ?? "this venue"}: {slotsText}");
+            }
+
+            if (altVenues.Any())
+            {
+                string venuesText = string.Join(", ", altVenues.Take(3).Select(v => $"{v.VenueName} (cap. {v.Capacity}, ₱{v.EstimatedFee:N0})"));
+                suggestionParts.Add($"Available alternative venues: {venuesText}");
+            }
+
+            string? recommendationsSummary = suggestionParts.Any()
+                ? string.Join(" | ", suggestionParts)
+                : null;
+
+            // 3. Drop an in-app notification into the requester's mailbox with recommendations
+            string notifMessage = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was rejected. Remarks: {booking.FamoRemarks}";
+            if (!string.IsNullOrWhiteSpace(recommendationsSummary))
+            {
+                notifMessage += $" — {recommendationsSummary}";
+            }
+
             _context.Notifications.Add(new Notification
             {
                 UserAccountId = booking.UserAccountId,
                 Title = "Booking Rejected",
-                Message = $"Your booking for \"{booking.EventTitle}\" at {booking.Venue?.Name ?? "your chosen venue"} was rejected. Remarks: {booking.FamoRemarks}",
+                Message = notifMessage,
                 LinkUrl = $"/Bookings/Details/{booking.Id}"
             });
 
             await _context.SaveChangesAsync();
 
+            // 4. Send the rejection email with the same recommendations
             if (booking.UserAccount != null && booking.Venue != null)
             {
                 try
@@ -449,7 +537,8 @@ namespace Venufied_APPDEV.Controllers
                         booking.EndDateTime,
                         booking.Status.ToString(),
                         null,
-                        booking.FamoRemarks);
+                        booking.FamoRemarks,
+                        recommendationsSummary);
 
                     TempData["SuccessMessage"] = $"Booking #{booking.Id} rejected and email alert sent.";
                 }

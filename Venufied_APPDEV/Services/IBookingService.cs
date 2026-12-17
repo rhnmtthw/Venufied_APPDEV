@@ -9,5 +9,19 @@ namespace Venufied_APPDEV.Services
 
         Task<(bool HasScheduleConflict, bool HasCapacityWarning, List<string> WarningMessages)> EvaluateBookingWarningsAsync(
             Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId = null);
+
+        Task<List<FreeTimeSlot>> GetFreeSlotsAsync(int venueId, DateTime date);
+
+        Task<List<AlternativeVenueRecommendation>> GetAlternativeVenuesAsync(
+            DateTime start,
+            DateTime end,
+            int expectedAttendees,
+            int? excludeVenueId = null);
+
+        Task<BookingConflictCheckResult> CheckConflictAndRecommendationsAsync(
+            int venueId,
+            DateTime start,
+            DateTime end,
+            int expectedAttendees);
     }
 }
