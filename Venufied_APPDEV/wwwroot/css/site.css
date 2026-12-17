@@ -1,9 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap");
 
 :root {
   color-scheme: light;
-  --v-font-sans: "Inter", system-ui, sans-serif;
-  --v-font-display: "Playfair Display", Georgia, serif;
+  --v-font-sans: "Jost", "Josefin Sans", "Century Gothic", system-ui, sans-serif;
+  --v-font-display: var(--v-font-sans);
 
   --v-maroon: #7D1919;
   --v-red-light: #942323;

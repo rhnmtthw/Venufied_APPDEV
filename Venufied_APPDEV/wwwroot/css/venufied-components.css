@@ -1395,7 +1395,7 @@
   align-content: start;
   gap: 8px 16px;
   padding: 24px;
-  border-top: 3px solid var(--v-gold);
+  border-top: 3px solid var(--v-maroon);
 }
 
 .v-stat-card__label {
@@ -5659,10 +5659,10 @@ html:not(.v-js-ready) .v-scroll:not(.v-nav) {
   justify-content: center;
   gap: 2px;
   padding: 4px;
-  border: 1px solid var(--v-gold-hover);
+  border: 1px solid var(--v-maroon);
   border-radius: 14px;
-  background: var(--v-gold);
-  color: var(--v-text-on-gold);
+  background: var(--v-red-50);
+  color: var(--v-maroon);
   line-height: 1;
   text-align: center;
 }

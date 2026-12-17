@@ -70,6 +70,12 @@
       status.textContent = "Events could not load. Try again.";
       retry.hidden = false;
     },
+    dayCellDidMount: ({ el, isToday }) => {
+      if (isToday) {
+        const day = el.querySelector(".fc-daygrid-day-number");
+        if (day) day.setAttribute("aria-label", "Today, " + day.textContent);
+      }
+    },
     eventContent: ({ event, timeText }) => {
       const content = document.createElement("span");
       const category = categories[event.extendedProps.category]?.label;
