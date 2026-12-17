@@ -2,7 +2,7 @@
 @{
     var amenities = (Model.Amenity ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
-<article class="card-app v-venue-card @(Model.IsRentable ? "card-app--interactive" : "card-app--muted")" data-booking-rate data-day="@Model.DayInitialFourHoursFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-day-extension="@Model.DayExtensionHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night="@Model.NightInitialFourHoursFee?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night-extension="@Model.NightExtensionHourlyRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
+<article class="card-app card-app--quiet v-venue-card @(Model.IsRentable ? "card-app--interactive" : "card-app--muted")" data-booking-rate data-day="@Model.DayInitialFourHoursFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-day-extension="@Model.DayExtensionHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night="@Model.NightInitialFourHoursFee?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night-extension="@Model.NightExtensionHourlyRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
     <div class="v-venue-card__media" aria-hidden="true" data-kind="@Model.Category"><partial name="_VenufiedIcon" model='"building"' /></div>
     <div class="v-venue-card__body">
         <p class="v-venue-label">@Model.Category</p>
@@ -17,34 +17,34 @@
                 }
             </ul>
         }
+    </div>
+    <div class="v-venue-card__action">
         @if (Model.IsRentable)
         {
             <p class="v-venue-card__rate">₱@Model.DayInitialFourHoursFee.ToString("N2") for the first 4 daytime hours</p>
-            <div>
-                @if (User.Identity?.IsAuthenticated == true)
-                {
-                    <a class="v-button v-button--primary" asp-controller="Bookings" asp-action="Create" asp-route-venueId="@Model.Id">Book this venue</a>
-                }
-                else
-                {
-                    <a class="v-button v-button--secondary v-button--small" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
-                }
-            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <a class="v-button v-button--primary v-button--small" asp-controller="Bookings" asp-action="Create" asp-route-venueId="@Model.Id">Book this venue</a>
+            }
+            else
+            {
+                <a class="v-button v-button--secondary v-button--small" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
+            }
         }
         else
         {
-            <span class="v-status v-status--cancelled">Not available for rent</span><button class="v-button v-button--secondary" type="button" disabled>Not available</button>
-        }
-        @if (User.IsInRole("Admin"))
-        {
-            <div class="v-actions v-admin-actions">
-                <a asp-controller="Venues" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-                <a asp-controller="Venues" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
-                <form asp-controller="Venues" asp-action="ToggleRentable" asp-route-id="@Model.Id" method="post" asp-antiforgery="true"
-                      data-confirm="@(Model.IsRentable ? $"Stop taking requests for {Model.Name}?" : $"Allow requests for {Model.Name}?")">
-                    <button class="v-button v-button--secondary v-button--small" type="submit">@(Model.IsRentable ? "Stop rentals" : "Allow rentals")</button>
-                </form>
-            </div>
+            <span class="v-venue-unavailable">Not available</span>
         }
     </div>
+    @if (User.IsInRole("Admin"))
+    {
+        <div class="v-actions v-admin-actions">
+            <a asp-controller="Venues" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+            <a asp-controller="Venues" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+            <form asp-controller="Venues" asp-action="ToggleRentable" asp-route-id="@Model.Id" method="post" asp-antiforgery="true"
+                  data-confirm="@(Model.IsRentable ? $"Stop taking requests for {Model.Name}?" : $"Allow requests for {Model.Name}?")">
+                <button class="v-button v-button--secondary v-button--small" type="submit">@(Model.IsRentable ? "Stop rentals" : "Allow rentals")</button>
+            </form>
+        </div>
+    }
 </article>

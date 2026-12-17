@@ -6,7 +6,7 @@
     var controller = ViewData["Controller"]?.ToString();
     var action = ViewData["Action"]?.ToString();
 }
-<section class="card-app v-empty-card" data-reveal aria-labelledby="@(ViewData["TitleId"] ?? "venufied-empty-state-title")">
+<section class="card-app card-app--quiet v-empty-card" data-reveal aria-labelledby="@(ViewData["TitleId"] ?? "venufied-empty-state-title")">
     <span class="v-empty-card__icon" aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", icon)</span>
     <h3 class="v-empty-card__title" id="@(ViewData["TitleId"] ?? "venufied-empty-state-title")">@title</h3>
     <p class="v-empty-card__text">@message</p>
