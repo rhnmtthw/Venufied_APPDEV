@@ -230,7 +230,7 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 @media (max-width: 991px) { .v-header__inner { min-height: 60px; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .v-home-steps__grid .v-card:hover { transform: translateY(-4px); } }
 
-.num-badge, .v-stepper__number {
+.num-badge, .v-step-number, .v-home-overview li > span, .v-stepper__number {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -247,11 +247,11 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
   line-height: 1;
   box-shadow: none;
 }
-.v-home-overview .num-badge { margin-top: 1px; background: white; color: var(--v-maroon); }
+.v-home-overview .num-badge, .v-home-overview li > span { margin-top: 1px; background: white; color: var(--v-maroon); }
 .v-home-steps__grid .v-card__body { padding: 1.5rem; }
 .v-home-steps__grid .v-step-heading { margin-bottom: .75rem; }
 @media (max-width: 575.98px) {
-  .num-badge, .v-stepper__number { width: var(--badge-num-size-sm); height: var(--badge-num-size-sm); }
+  .num-badge, .v-step-number, .v-home-overview li > span, .v-stepper__number { width: var(--badge-num-size-sm); height: var(--badge-num-size-sm); }
 }
 
 .v-brand { flex-direction: row; align-items: center; gap: .5rem; }
