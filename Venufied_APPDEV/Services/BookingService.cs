@@ -35,6 +35,36 @@ namespace Venufied_APPDEV.Services
             return booking.Status == BookingStatus.Endorsed;
         }
 
+        public bool CanAssessFees(Booking booking)
+        {
+            return booking.Status == BookingStatus.Endorsed;
+        }
+
+        // Saves the assessed fees and waivers, then totals only the fees that were not waived
+        public void ApplyFeeAssessment(
+            Booking booking,
+            decimal venueRentalFee,
+            decimal energyFee,
+            bool waiveVenueRental,
+            bool waiveEnergyFee)
+        {
+            booking.AssessedVenueRentalFee = venueRentalFee;
+            booking.AssessedEnergyFee = energyFee;
+            booking.IsVenueRentalWaived = waiveVenueRental;
+            booking.IsEnergyFeeWaived = waiveEnergyFee;
+
+            decimal venueFeeToPay = waiveVenueRental ? 0m : venueRentalFee;
+            decimal energyFeeToPay = waiveEnergyFee ? 0m : energyFee;
+
+            booking.FinalTotalFee = venueFeeToPay + energyFeeToPay;
+        }
+
+        // Zero-fee bookings skip payment, so there must be an amount to pay
+        public bool CanSubmitPayment(Booking booking)
+        {
+            return booking.Status == BookingStatus.Assessed && booking.FinalTotalFee > 0;
+        }
+
         public (bool IsValid, decimal EstimatedFee, string? ErrorMessage) CalculateEstimatedVenueFee(
             Venue venue, DateTime start, DateTime end)
         {

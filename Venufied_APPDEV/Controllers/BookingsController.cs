@@ -662,6 +662,154 @@ namespace Venufied_APPDEV.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
+        // FAMO ASSESS FEES (Endorsed -> Assessed): POST /Bookings/AssessFees/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> AssessFees(
+            int id,
+            decimal? assessedVenueRentalFee,
+            decimal? assessedEnergyFee,
+            bool waiveVenueRental = false,
+            bool waiveEnergyFee = false,
+            string? famoRemarks = null)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Check the stage
+            if (!_bookingService.CanAssessFees(booking))
+            {
+                TempData["ErrorMessage"] = "Only Endorsed bookings can be assessed.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 3. Check the input
+            if (assessedEnergyFee == null && !waiveEnergyFee)
+            {
+                TempData["ErrorMessage"] = "Please enter the energy fee (0 if none) or mark it as waived.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // A blank venue fee means FAMO accepts the system's estimate
+            decimal venueFee = assessedVenueRentalFee ?? booking.EstimatedVenueRentalFee;
+            decimal energyFee = assessedEnergyFee ?? 0m;
+
+            if (venueFee < 0 || venueFee > 1000000 || energyFee < 0 || energyFee > 1000000)
+            {
+                TempData["ErrorMessage"] = "Fees must be between ₱0 and ₱1,000,000.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            string? remarks = string.IsNullOrWhiteSpace(famoRemarks) ? null : famoRemarks.Trim();
+            if (remarks?.Length > 500)
+            {
+                TempData["ErrorMessage"] = "FAMO remarks must be 500 characters or fewer.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Save the assessment and move to Assessed
+            _bookingService.ApplyFeeAssessment(booking, venueFee, energyFee, waiveVenueRental, waiveEnergyFee);
+            booking.FamoRemarks = remarks;
+            booking.Status = BookingStatus.Assessed;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 5. Notify the user of the amount to pay
+            string paymentNote = booking.FinalTotalFee > 0
+                ? $"Amount to pay: ₱{booking.FinalTotalFee:N2}. After paying, enter your Official Receipt number and date on the booking page."
+                : "All fees are ₱0.00, so no payment is needed. Please wait for FAMO's final confirmation.";
+
+            _context.Notifications.Add(new Notification
+            {
+                UserAccountId = booking.UserAccountId,
+                Title = "Booking Fees Assessed",
+                Message = $"FAMO assessed the fees for \"{booking.EventTitle}\". {paymentNote}",
+                LinkUrl = $"/Bookings/Details/{booking.Id}"
+            });
+
+            // 6. Save everything together
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Booking #{booking.Id} assessed. Final total: ₱{booking.FinalTotalFee:N2}.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // SUBMIT PAYMENT (Requester, status stays Assessed): POST /Bookings/SubmitPayment/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SubmitPayment(
+            int id,
+            string? officialReceiptNumber,
+            DateTime? officialReceiptDate)
+        {
+            // 1. Find the booking
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking == null)
+            {
+                return NotFound();
+            }
+
+            // 2. Only the booking owner can submit payment details
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
+            {
+                return Forbid();
+            }
+
+            // 3. Check the stage
+            if (!_bookingService.CanSubmitPayment(booking))
+            {
+                TempData["ErrorMessage"] = "Payment details can only be submitted for an Assessed booking with an amount to pay.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 4. Check the input
+            string receiptNumber = officialReceiptNumber?.Trim() ?? string.Empty;
+            if (receiptNumber.Length == 0 || receiptNumber.Length > 50)
+            {
+                TempData["ErrorMessage"] = "Please enter the Official Receipt number (up to 50 characters).";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (officialReceiptDate == null || officialReceiptDate.Value.Date > DateTime.Today)
+            {
+                TempData["ErrorMessage"] = "Please enter a valid Official Receipt date that is not in the future.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            // 5. Save the receipt details. Status stays Assessed until FAMO verifies the payment
+            booking.OfficialReceiptNumber = receiptNumber;
+            booking.OfficialReceiptDate = officialReceiptDate.Value.Date;
+            booking.UpdatedAtUtc = DateTime.UtcNow;
+
+            // 6. Notify all FAMO Admins
+            var adminIds = await _context.UserAccounts
+                .Where(u => u.Role == UserRole.Admin)
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    UserAccountId = adminId,
+                    Title = "Payment Submitted for Verification",
+                    Message = $"Booking #{booking.Id} (\"{booking.EventTitle}\") has O.R. No. {receiptNumber} dated {booking.OfficialReceiptDate:MMM dd, yyyy} for ₱{booking.FinalTotalFee:N2}. Please verify the payment.",
+                    LinkUrl = $"/Bookings/Details/{booking.Id}"
+                });
+            }
+
+            // 7. Save everything together
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "Payment details submitted! FAMO will verify your Official Receipt.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
         // FAMO APPROVE: POST /Bookings/Approve/5
         [HttpPost]
         [ValidateAntiForgeryToken]

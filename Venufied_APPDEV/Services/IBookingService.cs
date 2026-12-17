@@ -27,5 +27,16 @@ namespace Venufied_APPDEV.Services
         DateTime GetCancellationDeadline(Booking booking);
         bool CanUserCancel(Booking booking, DateTime now);
         bool CanReturnForReupload(Booking booking);
+
+        bool CanAssessFees(Booking booking);
+
+        void ApplyFeeAssessment(
+            Booking booking,
+            decimal venueRentalFee,
+            decimal energyFee,
+            bool waiveVenueRental,
+            bool waiveEnergyFee);
+
+        bool CanSubmitPayment(Booking booking);
     }
 }
