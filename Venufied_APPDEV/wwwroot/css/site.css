@@ -1,8 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 
 :root {
   color-scheme: light;
-  --v-font-sans: "Jost", "Josefin Sans", "Century Gothic", system-ui, sans-serif;
+  --v-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --v-font-display: var(--v-font-sans);
 
   --v-maroon: #7D1919;
@@ -12,10 +12,9 @@
   --v-red-dark: #5F0B0B;
   --v-red-50: #FBF4F4;
   --v-red-100: #F3E4E4;
-  --v-gold: #F2B705;
-  --v-gold-hover: #DFA900;
-  --v-gold-soft: #FEF6D8;
-  --v-text-on-gold: #2B2B2B;
+  --accent-gold: #E0A800;
+  --accent-gold-soft: #FFF3CC;
+  --on-gold: #3a0000;
   --v-header-gradient: linear-gradient(to bottom, #7D1919, #641111);
   --v-card-header-gradient: linear-gradient(to bottom, #7D1919, #641111);
 

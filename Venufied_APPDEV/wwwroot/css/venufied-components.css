@@ -752,7 +752,7 @@
   position: sticky;
   top: 0;
   overflow: visible;
-  border-bottom: 3px solid var(--v-gold);
+  border-bottom: 3px solid var(--accent-gold);
   box-shadow: var(--v-shadow-1);
 }
 
@@ -783,7 +783,7 @@
   left: 0;
   height: 3px;
   border-radius: var(--v-radius-pill);
-  background: var(--v-gold);
+  background: var(--accent-gold);
   content: "";
   transform: scaleX(0);
   transform-origin: left center;
@@ -4363,7 +4363,7 @@
   position: relative;
   z-index: var(--v-z-header);
   border-radius: 0 0 var(--v-radius-header) var(--v-radius-header);
-  border-bottom: 3px solid var(--v-gold);
+  border-bottom: 3px solid var(--accent-gold);
   background: var(--v-header-gradient);
   box-shadow: var(--v-shadow-1);
   color: var(--v-text-on-red);
