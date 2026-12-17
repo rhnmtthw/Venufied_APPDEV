@@ -110,34 +110,32 @@ namespace Venufied_APPDEV.Controllers
                 return NotFound();
             }
 
-            if (!User.IsInRole("Admin"))
+            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            bool isOwner = int.TryParse(userIdClaim, out int currentUserId) && booking.UserAccountId == currentUserId;
+            bool isAdmin = User.IsInRole("Admin");
+
+            if (!isOwner && !isAdmin)
             {
-                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (!int.TryParse(userIdClaim, out int currentUserId) || booking.UserAccountId != currentUserId)
-                {
-                    return Forbid();
-                }
+                return Forbid();
             }
-            else if (booking.Status == BookingStatus.Pending)
+
+            // Tell the view which buttons and forms to show
+            ViewBag.CancellationDeadline = _bookingService.GetCancellationDeadline(booking);
+            ViewBag.CanUserCancel = isOwner && _bookingService.CanUserCancel(booking, DateTime.Now);
+            ViewBag.CanSubmitPayment = isOwner && _bookingService.CanSubmitPayment(booking);
+
+            ViewBag.CanReturnForReupload = isAdmin && _bookingService.CanReturnForReupload(booking);
+            ViewBag.CanAssessFees = isAdmin && _bookingService.CanAssessFees(booking);
+            ViewBag.CanVerifyPayment = isAdmin && _bookingService.CanVerifyPayment(booking);
+            ViewBag.CanConfirm = isAdmin && _bookingService.CanConfirm(booking);
+            ViewBag.CanReject = isAdmin && _bookingService.CanReject(booking);
+
+            // While FAMO can still act on this booking, show who else wants the slot
+            if (isAdmin && _bookingService.CanReject(booking))
             {
-                var competingPending = await _context.Bookings
-                    .Where(b =>
-                        b.Id != booking.Id &&
-                        b.VenueId == booking.VenueId &&
-                        b.Status == BookingStatus.Pending &&
-                        b.StartDateTime < booking.EndDateTime &&
-                        b.EndDateTime > booking.StartDateTime)
-                    .OrderBy(b => b.CreatedAtUtc)
-                    .ToListAsync();
-
-                ViewBag.CompetingPendingBookings = competingPending;
-
-                ViewBag.HasApprovedOverlap = await _context.Bookings.AnyAsync(b =>
-                    b.Id != booking.Id &&
-                    b.VenueId == booking.VenueId &&
-                    b.Status == BookingStatus.Confirmed &&
-                    b.StartDateTime < booking.EndDateTime &&
-                    b.EndDateTime > booking.StartDateTime);
+                var competingRequests = await _bookingService.GetCompetingRequestsAsync(booking);
+                ViewBag.CompetingPendingBookings = competingRequests.OrderBy(b => b.CreatedAtUtc).ToList();
+                ViewBag.HasApprovedOverlap = await _bookingService.HasConfirmedOverlapAsync(booking);
             }
 
             return View(booking);
