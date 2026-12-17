@@ -35,11 +35,10 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .v-home-hero { max-width: none; display: grid; grid-template-columns: 1fr; gap: var(--v-space-5); align-items: center; }
 .v-home-hero h1 { font-size: clamp(2rem,4vw,3.25rem); line-height: 1.15; max-width: 19ch; }
 .v-home-hero__panel { padding: clamp(24px,4vw,48px); border-radius: var(--v-radius-card); background: var(--v-maroon); color: white; }
-.v-home-hero__panel span { color: white; font-size: 2rem; }
+
 .v-home-hero__panel h2 { color: white; font-size: 1.5rem; }
 .v-home-steps__grid { display: grid; gap: var(--v-space-3); grid-template-columns: 1fr; }
 .v-home-steps__grid .v-card { height: 100%; }
-.v-step-number { display: inline-grid; place-items: center; background: var(--v-red-50); color: var(--v-maroon); border-radius: 50%; width: 2.5rem; height: 2.5rem; font-weight: 700; }
 .v-directory-grid { display: grid; grid-template-columns: 1fr; gap: var(--v-space-3); }
 .v-directory-grid .v-venue-card { height: 100%; display: flex; flex-direction: column; }
 .v-venue-card__media { min-height: 80px; height: 80px; flex: none; }
@@ -140,9 +139,8 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
 .v-home-hero__content > p:not(.v-home-eyebrow) { max-width: 52ch; }
 .v-home-eyebrow { color: #f1cfcf; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
 .v-home-hero__panel { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); box-shadow: var(--v-shadow-2); backdrop-filter: blur(8px); }
-.v-home-overview { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
-.v-home-overview li { display: flex; gap: 14px; align-items: center; }
-.v-home-overview li span, .v-step-number { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--v-maroon); color: white; font-family: var(--v-font-sans); font-size: 1rem; font-weight: 700; }
+.v-home-overview { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.v-home-overview li { display: flex; gap: .75rem; align-items: flex-start; }
 .v-home-button--gold { background: white; border: 1px solid white; color: var(--v-maroon); }
 .v-home-button--outline { background: rgba(255,255,255,.08); border: 1px solid white; color: white; }
 .v-home-button--gold:hover { color: var(--v-maroon); background: var(--v-red-50); }
@@ -162,7 +160,7 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
 .v-main { padding: 0; }
 .v-brand__tagline { display: block; }
 @media (max-width: 575px) { .v-home-hero { padding-inline: 24px; } }
-.v-step-heading { display: flex; justify-content: space-between; align-items: center; color: var(--v-maroon); } .v-step-heading svg { width: 28px; height: 28px; }
+.v-step-heading { display: flex; justify-content: space-between; align-items: center; color: var(--v-maroon); } .v-step-heading svg { width: 1.25rem; height: 1.25rem; }
 
 /* Responsive controls and navigation */
 :root { accent-color: var(--v-maroon); color-scheme: light; }
@@ -172,13 +170,10 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
 .v-actions, .v-calendar-controls, .fc .fc-toolbar { flex-wrap: wrap; }
 .v-page-header__title, .v-venue-card__name, .v-venue-label, .v-chips li, .v-home-hero h1 { overflow-wrap: anywhere; }
 .v-venue-label, .v-chips li { border-radius: var(--v-radius-input); max-width: 100%; }
-.v-home-overview li span { background: white; color: var(--v-maroon); border: 1px solid white; }
-.v-step-number { background: var(--v-maroon); color: white; }
 .v-home-eyebrow { color: #f1cfcf; }
 .v-home-button--gold { background: white; border-color: white; color: var(--v-maroon); }
 .v-home-button--gold:hover { background: var(--v-red-50); color: var(--v-maroon); }
 .v-home-hero__panel { min-width: 0; }
-.v-home-hero__panel .v-home-overview span { color: var(--v-maroon); font-size: 1rem; }
 .v-home-steps h2::after { max-width: 2.5rem; background: var(--v-maroon); }
 .v-filters, .v-home-features, .v-card, .v-venue-card { min-width: 0; }
 :focus-visible { outline: 3px solid rgba(125,25,25,.65); outline-offset: 3px; box-shadow: 0 0 0 3px white; }
@@ -234,3 +229,27 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 @media (max-width: 767px) { .v-footer__inner { align-items: flex-start; padding-block: 1.5rem; } .v-footer__brand, .v-footer__links { flex: 0 0 100%; } }
 @media (max-width: 991px) { .v-header__inner { min-height: 60px; } }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .v-home-steps__grid .v-card:hover { transform: translateY(-4px); } }
+
+.num-badge, .v-stepper__number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--badge-num-size);
+  height: var(--badge-num-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--v-maroon);
+  color: white;
+  font-family: var(--v-font-sans);
+  font-size: var(--badge-num-font);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: none;
+}
+.v-home-overview .num-badge { margin-top: 1px; background: white; color: var(--v-maroon); }
+.v-home-steps__grid .v-card__body { padding: 1.5rem; }
+.v-home-steps__grid .v-step-heading { margin-bottom: .75rem; }
+@media (max-width: 575.98px) {
+  .num-badge, .v-stepper__number { width: var(--badge-num-size-sm); height: var(--badge-num-size-sm); }
+}

@@ -3114,8 +3114,6 @@
   position: relative;
   z-index: var(--v-z-raised);
   display: inline-grid;
-  width: 2.25rem;
-  height: 2.25rem;
   place-items: center;
   border: 1px solid var(--v-border-strong);
   border-radius: 50%;
@@ -5197,8 +5195,6 @@ html:not(.v-js-ready) .v-scroll:not(.v-nav) {
 }
 
 .v-stepper__number {
-  width: 40px;
-  height: 40px;
   border-color: var(--v-border-strong);
   background: var(--v-white);
   color: var(--v-text-muted);
