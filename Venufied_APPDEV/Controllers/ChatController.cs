@@ -211,7 +211,7 @@ namespace Venufied_APPDEV.Controllers
                 .Include(b => b.Venue)
                 .Where(b => b.EndDateTime >= now
                             && b.StartDateTime <= thirtyDaysFromNow
-                            && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved))
+                            && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed))
                 .OrderBy(b => b.StartDateTime)
                 .Select(b => new
                 {

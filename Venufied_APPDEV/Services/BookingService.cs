@@ -67,18 +67,33 @@ namespace Venufied_APPDEV.Services
             var warnings = new List<string>();
             bool hasScheduleConflict = false;
 
+            // Check active overlapping bookings (ignore Rejected and Cancelled)
             var overlappingBookings = await _context.Bookings
                 .Where(b => b.VenueId == venue.Id
                     && (ignoreBookingId == null || b.Id != ignoreBookingId.Value)
-                    && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved)
+                    && b.Status != BookingStatus.Rejected
+                    && b.Status != BookingStatus.Cancelled
                     && b.StartDateTime < end
                     && b.EndDateTime > start)
                 .ToListAsync();
 
-            if (overlappingBookings.Any())
+            bool hasConfirmedOverlap = overlappingBookings
+                .Any(b => b.Status == BookingStatus.Confirmed);
+
+            bool hasInReviewOverlap = overlappingBookings
+                .Any(b => b.Status == BookingStatus.Pending
+                       || b.Status == BookingStatus.Endorsed
+                       || b.Status == BookingStatus.Assessed);
+
+            if (hasConfirmedOverlap)
             {
                 hasScheduleConflict = true;
-                warnings.Add("Schedule warning: Another pending or approved booking overlaps this time slot for this venue.");
+                warnings.Add("Warning: This venue already has a CONFIRMED booking during your selected schedule.");
+            }
+            else if (hasInReviewOverlap)
+            {
+                hasScheduleConflict = true;
+                warnings.Add("Heads up: Another request is waiting for FAMO approval for this venue and time.");
             }
 
             var blockingEvents = await _context.CalendarEvents
@@ -86,7 +101,7 @@ namespace Venufied_APPDEV.Services
                     && (c.VenueId == null || c.VenueId == venue.Id)
                     && c.StartDateTime < end
                     && c.EndDateTime > start)
-                    .ToListAsync();
+                .ToListAsync();
 
             if (blockingEvents.Any())
             {
@@ -103,7 +118,7 @@ namespace Venufied_APPDEV.Services
             return (hasScheduleConflict, hasCapacityWarning, warnings);
         }
 
-        // 1. SAME VENUE, OTHER TIMES 
+        // 1. SAME VENUE, OTHER TIMES (Only Confirmed bookings & blocking events block slots)
         public async Task<List<FreeTimeSlot>> GetFreeSlotsAsync(int venueId, DateTime date)
         {
             DateTime dayStart = date.Date.AddHours(8);  // 8:00 AM
@@ -117,16 +132,16 @@ namespace Venufied_APPDEV.Services
                 .Select(c => new { c.StartDateTime, c.EndDateTime })
                 .ToListAsync();
 
-            var approvedBookings = await _context.Bookings
+            var confirmedBookings = await _context.Bookings
                 .Where(b => b.VenueId == venueId
-                            && b.Status == BookingStatus.Approved
+                            && b.Status == BookingStatus.Confirmed
                             && b.StartDateTime < dayEnd
                             && b.EndDateTime > dayStart)
                 .Select(b => new { b.StartDateTime, b.EndDateTime })
                 .ToListAsync();
 
             var busyBlocks = blockingEvents
-                .Concat(approvedBookings)
+                .Concat(confirmedBookings)
                 .Select(x => new
                 {
                     Start = x.StartDateTime < dayStart ? dayStart : x.StartDateTime,
@@ -159,7 +174,7 @@ namespace Venufied_APPDEV.Services
             return freeSlots;
         }
 
-        // 2. OTHER VENUES, SAME TIME 
+        // 2. OTHER VENUES, SAME TIME (Only Confirmed bookings & blocking events block slots)
         public async Task<List<AlternativeVenueRecommendation>> GetAlternativeVenuesAsync(
             DateTime start,
             DateTime end,
@@ -183,7 +198,7 @@ namespace Venufied_APPDEV.Services
             }
 
             var bookedVenueIds = await _context.Bookings
-                .Where(b => b.Status == BookingStatus.Approved
+                .Where(b => b.Status == BookingStatus.Confirmed
                             && b.StartDateTime < end
                             && b.EndDateTime > start)
                 .Select(b => b.VenueId)
@@ -258,13 +273,15 @@ namespace Venufied_APPDEV.Services
 
             result.HasApprovedConflict = await _context.Bookings
                 .AnyAsync(b => b.VenueId == venueId
-                               && b.Status == BookingStatus.Approved
+                               && b.Status == BookingStatus.Confirmed
                                && b.StartDateTime < end
                                && b.EndDateTime > start);
 
             result.HasPendingConflict = await _context.Bookings
                 .AnyAsync(b => b.VenueId == venueId
-                               && b.Status == BookingStatus.Pending
+                               && (b.Status == BookingStatus.Pending
+                                   || b.Status == BookingStatus.Endorsed
+                                   || b.Status == BookingStatus.Assessed)
                                && b.StartDateTime < end
                                && b.EndDateTime > start);
 

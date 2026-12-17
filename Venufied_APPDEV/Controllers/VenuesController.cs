@@ -170,7 +170,7 @@ namespace Venufied_APPDEV.Controllers
                 var affectedUsers = await _context.Bookings
                     .Include(b => b.UserAccount)
                     .Where(b => b.VenueId == existingVenue.Id
-                        && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Approved)
+                        && (b.Status == BookingStatus.Pending || b.Status == BookingStatus.Confirmed)
                         && b.StartDateTime >= DateTime.Now
                         && b.UserAccount != null)
                     .Select(b => b.UserAccount!)
