@@ -1,5 +1,12 @@
 (() => {
   const dialog = document.querySelector("#confirm-action");
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      const menu = document.querySelector("#primary-navigation.is-open");
+      const toggle = document.querySelector("[data-menu-toggle]");
+      if (menu && toggle) { menu.classList.remove("is-open"); toggle.setAttribute("aria-expanded", "false"); toggle.focus(); }
+    }
+  });
   let pending;
   const confirmed = new WeakSet();
 

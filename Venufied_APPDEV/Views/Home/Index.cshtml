@@ -1,17 +1,17 @@
 @{
     ViewData["Title"] = "PUP venue reservations";
 }
-<section class="v-home-hero">
+<section class="v-home-hero"><div class="v-home-hero__content">
     <p class="v-page-header__eyebrow">Polytechnic University of the Philippines · FAMO</p>
     <h1>Find the right space for your next activity.</h1>
     <p>Explore campus venues, check the calendar, and send a booking request to the Facilities Management Office.</p>
     <div class="v-actions"><a class="v-button v-button--primary" asp-controller="Venues" asp-action="Index">Browse venues</a><a class="v-button v-button--secondary" asp-controller="CalendarEvents" asp-action="Index">View calendar</a></div>
-</section>
+</div><aside class="v-home-hero__panel"><span aria-hidden="true">✦</span><h2>Plan your next event</h2><p>Browse venues, check availability, and send your request to FAMO.</p></aside></section>
 <section class="v-home-steps">
     <h2>Reserve a venue</h2>
-    <div class="v-directory-grid">
-        <article class="v-card v-card--static"><div class="v-card__body"><h3>Explore venues</h3><p>Find a space that fits your event and review its rental rates.</p></div></article>
-        <article class="v-card v-card--static"><div class="v-card__body"><h3>Send your request</h3><p>Choose a schedule and attach your signed endorsement.</p></div></article>
-        <article class="v-card v-card--static"><div class="v-card__body"><h3>Track FAMO review</h3><p>Follow your request and see the final assessment in your bookings.</p></div></article>
+    <div class="v-home-steps__grid">
+        <article class="v-card v-card--static"><div class="v-card__body"><span class="v-step-number">1</span><h3>Explore venues</h3><p>Find a space that fits your event and review its rental rates.</p></div></article>
+        <article class="v-card v-card--static"><div class="v-card__body"><span class="v-step-number">2</span><h3>Send your request</h3><p>Choose a schedule and attach your signed endorsement.</p></div></article>
+        <article class="v-card v-card--static"><div class="v-card__body"><span class="v-step-number">3</span><h3>Track FAMO review</h3><p>Follow your request and see the final assessment in your bookings.</p></div></article>
     </div>
 </section>

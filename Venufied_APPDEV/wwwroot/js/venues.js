@@ -28,6 +28,7 @@
   };
 
   directory.querySelector("[data-directory-controls]").hidden = false;
+  directory.querySelector("[data-directory-clear]").addEventListener("click", () => { search.value = ""; category.value = ""; capacity.value = ""; filter(); search.focus(); });
   search.addEventListener("input", filter);
   category.addEventListener("change", filter);
   capacity.addEventListener("input", filter);

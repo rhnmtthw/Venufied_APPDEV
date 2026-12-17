@@ -3,7 +3,7 @@
     Layout = "_VenufiedAuthLayout";
     ViewData["Title"] = "Create an account";
 }
-<form asp-action="Register" method="post" asp-antiforgery="true" class="v-stack">
+<form asp-action="Register" method="post" asp-antiforgery="true" class="v-stack v-register-form">
     <p>All fields are required unless marked optional.</p>
     <div asp-validation-summary="ModelOnly" role="alert"></div>
     <fieldset class="v-form-group">

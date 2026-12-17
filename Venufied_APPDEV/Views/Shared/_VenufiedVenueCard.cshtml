@@ -3,7 +3,7 @@
     var amenities = (Model.Amenity ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 <article class="v-venue-card" data-booking-rate data-day="@Model.DayInitialFourHoursFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-day-extension="@Model.DayExtensionHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night="@Model.NightInitialFourHoursFee?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night-extension="@Model.NightExtensionHourlyRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
-    <div class="v-venue-card__media" aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></div>
+    <div class="v-venue-card__media" aria-hidden="true" data-kind="@Model.Category"><partial name="_VenufiedIcon" model='"building"' /></div>
     <div class="v-venue-card__body">
         <p class="v-venue-label">@Model.Category</p>
         <h2 class="v-venue-card__name"><a asp-controller="Venues" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h2>
@@ -27,13 +27,13 @@
                 }
                 else
                 {
-                    <a class="v-button v-button--primary" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
+                    <a class="v-button v-button--secondary v-button--small" asp-controller="UserAccounts" asp-action="Login">Log in to book</a>
                 }
             </div>
         }
         else
         {
-            <span class="v-status v-status--cancelled"><partial name="_VenufiedIcon" model='"info"' />Not available for rent</span>
+            <span class="v-status v-status--cancelled">Not available for rent</span><button class="v-button v-button--secondary" type="button" disabled>Not available</button>
         }
         @if (User.IsInRole("Admin"))
         {

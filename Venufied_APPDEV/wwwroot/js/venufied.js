@@ -87,7 +87,7 @@
     });
 
     window.addEventListener("resize", () => {
-      if (window.innerWidth > 900) {
+      if (window.innerWidth >= 992) {
         closeNavigation();
       }
     });
