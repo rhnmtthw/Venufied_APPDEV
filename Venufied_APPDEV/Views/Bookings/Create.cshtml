@@ -35,7 +35,7 @@
         <span asp-validation-for="EventTitle" id="EventTitle-error" class="v-field__message"></span>
     </div>
         <div class="v-field"><label class="v-field__label" asp-for="NatureOfActivity">Nature of activity</label>
-        <select class="v-select" asp-for="NatureOfActivity" required><option value="">Select activity</option><option value="1">Administrative or non-PUP</option><option value="2">Academic requirement</option><option value="3">Student organization, non-academic</option><option value="4">Research or extension</option></select><span asp-validation-for="NatureOfActivity" class="v-field__message"></span></div>
+        <select class="v-select" asp-for="NatureOfActivity" required><option value="">Select activity</option><option value="1">Administrative Office</option><option value="2">Academic requirement</option><option value="3">Student organization, non-academic</option><option value="4">Research or extension</option></select><span asp-validation-for="NatureOfActivity" class="v-field__message"></span></div>
         <div class="v-field"><label class="v-field__label" asp-for="Purpose">Purpose</label><textarea class="v-textarea" asp-for="Purpose" required rows="4"></textarea><span asp-validation-for="Purpose" class="v-field__message"></span></div>
         <div class="v-field"><label class="v-field__label" asp-for="VenueId">Venue</label><select class="v-select" asp-for="VenueId" asp-items="ViewBag.VenueId" required><option value="">Select a venue</option></select><span asp-validation-for="VenueId" class="v-field__message"></span></div>
     <div class="v-field">
