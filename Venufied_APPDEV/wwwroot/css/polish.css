@@ -336,7 +336,8 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 /* Venue details content */
 .venue-details { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1.5rem; margin-bottom: 3rem; }
 .venue-details__main { display: grid; gap: 1.5rem; min-width: 0; }
-.venue-details__booking { position: sticky; top: 5.5rem; align-self: start; min-width: 0; }
+.venue-details .v-card { height: auto; margin: 0; min-width: 0; }
+.venue-details .venue-details__booking { position: sticky; top: 5.5rem; align-self: start; min-width: 0; }
 .venue-details__booking h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
 .venue-details__booking p { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 .venue-details__name { font-size: 1.1rem; font-weight: 600; }
@@ -348,7 +349,8 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details .v-card__title { font-size: 1.1rem; font-weight: 600; }
 @media (max-width: 991.98px) {
   .venue-details { grid-template-columns: minmax(0, 1fr); }
-  .venue-details__booking { position: static; grid-row: 1; }
+  .venue-details .venue-details__booking { position: static; grid-row: 1; }
+  .venue-details__main { grid-row: 2; }
 }
 
 .venue-details__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 1rem; align-items: stretch; margin: 0; }
@@ -362,3 +364,38 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details__guidelines h3 { font-size: 1.1rem; font-weight: 600; color: var(--v-maroon); margin: 0 0 .5rem; }
 .venue-details__guidelines p { max-width: 70ch; margin: 0; font-size: .95rem; line-height: 1.6; overflow-wrap: anywhere; }
 .venue-details__info .v-card__body { padding-bottom: 1.5rem; }
+
+.venue-details__rates-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.venue-details__matrix { padding: .3rem .65rem; border-radius: var(--v-radius-pill); background: var(--v-surface-warm); color: var(--v-text-muted); font-size: .78rem; font-weight: 600; }
+.venue-details__rates-intro { max-width: 70ch; color: var(--v-text-muted); font-size: .95rem; line-height: 1.6; }
+.venue-details__table-frame { overflow: hidden; border: 1px solid var(--v-border); border-radius: var(--v-radius-small); background: #fff; }
+.rates-table { --bs-table-border-color: transparent; border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+.rates-table :is(th, td) { border: 0; text-align: left; }
+.rates-table thead th { padding: .85rem 1.25rem; background: var(--v-red-50); color: var(--v-maroon); border-bottom: 1px solid var(--v-border); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.rates-table thead th:first-child { width: 22%; }
+.rates-table thead th:not(:first-child) { width: 39%; }
+.rates-table tbody :is(th, td) { padding: 1rem 1.25rem; border-bottom: 1px solid var(--v-border); }
+.rates-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.rates-table tbody th { font-weight: 600; }
+.rates-table tbody th span { display: inline-block; margin-right: .25rem; color: var(--v-maroon); font-size: 1.15rem; }
+.rates-table tbody td { font-size: 1.05rem; font-weight: 600; color: var(--v-text-primary); }
+.rates-table tbody td.is-unavailable { color: #766a6a; font-size: .95rem; font-weight: 400; }
+.rates-table tbody td.is-unavailable::before { content: "– "; }
+.venue-details__rates-note { display: flex; gap: .75rem; align-items: flex-start; margin: 1.25rem 0 0; color: var(--v-text-muted); font-size: .95rem; line-height: 1.6; }
+.venue-details__rates-note > span:first-child { width: 20px; height: 20px; flex: none; color: var(--v-maroon); }
+.venue-details__rates-note svg { display: block; width: 100%; height: 100%; }
+.venue-details__callout { display: flex; gap: .75rem; align-items: flex-start; margin: 1.25rem 0 0; padding: 1rem; border-radius: 14px; background: var(--v-red-50); font-size: .95rem; line-height: 1.5; }
+.venue-details__callout > span:first-child { width: 20px; height: 20px; flex: none; color: var(--v-maroon); }
+.venue-details__callout svg { display: block; width: 100%; height: 100%; }
+@media (hover: hover) { .rates-table tbody tr:hover { background: var(--v-red-50); } }
+@media (max-width: 575.98px) {
+  .venue-details__table-frame { border: 0; background: transparent; overflow: visible; }
+  .rates-table, .rates-table tbody, .rates-table tr, .rates-table tbody th, .rates-table td { display: block; width: 100%; }
+  .rates-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .rates-table tbody tr { overflow: hidden; border: 1px solid var(--v-border); border-radius: var(--v-radius-small); background: white; }
+  .rates-table tbody tr + tr { margin-top: 1rem; }
+  .rates-table tbody th { background: var(--v-red-50); }
+  .rates-table tbody tr:last-child th { border-bottom: 1px solid var(--v-border); }
+  .rates-table tbody td { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .rates-table tbody td::before, .rates-table tbody td.is-unavailable::before { content: attr(data-label); color: var(--v-text-muted); font-size: .85rem; font-weight: 600; }
+}

@@ -26,17 +26,18 @@
                 <span class="venue-details__matrix">PUP Revised Rental Matrix</span>
             </header>
             <div class="v-card__body">
-                <p class="venue-details__rates-intro">The PUP rental matrix covers the first four hours and up to three extension hours, for a maximum of seven hours. Night rates apply from 8:00 PM to midnight where available.</p>
+                <p class="venue-details__rates-intro">Rental rates follow the PUP Revised Rental Matrix.</p>
                 <div class="venue-details__table-frame">
                     <table class="rates-table">
                         <caption class="v-sr-only">Rental rates for this venue</caption>
                         <thead><tr><th scope="col">Rate</th><th scope="col">First 4 hours</th><th scope="col">Each extension hour</th></tr></thead>
                         <tbody>
-                            <tr><th scope="row"><span aria-hidden="true">☼</span> Day</th><td data-label="First 4 hours" class="@(!Model.DayInitialFourHoursFee.HasValue ? "is-unavailable" : "")">@Fee(Model.DayInitialFourHoursFee)</td><td data-label="Each extension hour" class="@(!Model.DayExtensionHourlyRate.HasValue ? "is-unavailable" : "")">@Fee(Model.DayExtensionHourlyRate)</td></tr>
+                            <tr><th scope="row"><span aria-hidden="true">☼</span> Day</th><td data-label="First 4 hours">@Fee(Model.DayInitialFourHoursFee)</td><td data-label="Each extension hour">@Fee(Model.DayExtensionHourlyRate)</td></tr>
                             <tr><th scope="row"><span aria-hidden="true">☾</span> Night</th><td data-label="First 4 hours" class="@(!Model.NightInitialFourHoursFee.HasValue ? "is-unavailable" : "")">@Fee(Model.NightInitialFourHoursFee)</td><td data-label="Each extension hour" class="@(!Model.NightExtensionHourlyRate.HasValue ? "is-unavailable" : "")">@Fee(Model.NightExtensionHourlyRate)</td></tr>
                         </tbody>
                     </table>
                 </div>
+                <p class="venue-details__rates-note"><span aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", "info")</span><span>The PUP rental matrix covers the first four hours and up to three extension hours, for a maximum of seven hours. Night rates apply from 8:00 PM to midnight where available.</span></p>
                 <p class="venue-details__callout"><span aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", "info")</span><span>FAMO assesses the final rental and any energy fee during review.</span></p>
             </div>
         </section>
