@@ -1,103 +1,96 @@
-﻿<!DOCTYPE html>
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var title = ViewData["Title"]?.ToString();
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Venufied_APPDEV</title>
-    <script type="importmap"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#7D1919" />
+    <title>@(title is null ? "Venufied" : $"{title} | Venufied")</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Venufied_APPDEV.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/venufied-components.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Venufied_APPDEV</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                        <!-- Inside your navbar <ul class="navbar-nav flex-grow-1"> -->
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Venues" asp-action="Index">Venues</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="CalendarEvents" asp-action="Index">Calendar</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Bookings" asp-action="Index">Bookings</a>
-                        </li>
-                        @if (User.IsInRole("Admin"))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="UserAccounts" asp-action="Index">Accounts</a>
-                            </li>
-                        }
-
-                        <!-- Right side of navbar (Login / Logout) -->
-                        <ul class="navbar-nav ms-auto">
-                            @if (User.Identity?.IsAuthenticated == true)
-                            {
-                                <li class="nav-item d-flex align-items-center me-2">
-                                    <span class="badge bg-secondary">@User.Identity.Name</span>
-                                </li>
-                                <li class="nav-item">
-                                    <form asp-controller="UserAccounts" asp-action="Logout" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Logout</button>
-                                    </form>
-                                </li>
-                            }
-                            else
-                            {
-                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Login">Login</a></li>
-                                <li class="nav-item"><a class="nav-link" asp-controller="UserAccounts" asp-action="Register">Register</a></li>
-                            }
-                        </ul>
-                    </ul>
-                </div>
+<body class="v-app">
+    <a class="v-skip-link" href="#main-content">Skip to main content</a>
+    <div class="v-page-progress" data-page-progress aria-hidden="true"><span class="v-page-progress__bar"></span></div>
+    <header class="v-header">
+        <div class="v-header__inner">
+            <a class="v-brand" asp-controller="Home" asp-action="Index">
+                <span class="v-brand__title">Venufied</span>
+                <span class="v-brand__tagline">PUP Facilities Management Office</span>
+            </a>
+            <button class="v-menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="primary-navigation" aria-expanded="false" data-menu-toggle>
+                <span></span><span></span><span></span>
+            </button>
+            <nav class="v-nav" id="primary-navigation" aria-label="Primary navigation">
+                <a asp-controller="Venues" asp-action="Index" class="@(controller == "Venues" ? "is-current" : null)" aria-current="@(controller == "Venues" && action == "Index" ? "page" : null)">Venues</a>
+                <a asp-controller="CalendarEvents" asp-action="Index" class="@(controller == "CalendarEvents" ? "is-current" : null)" aria-current="@(controller == "CalendarEvents" && action == "Index" ? "page" : null)">Calendar</a>
+                @if (signedIn)
+                {
+                    <a asp-controller="Bookings" asp-action="Index" class="@(controller == "Bookings" ? "is-current" : null)" aria-current="@(controller == "Bookings" && action == "Index" ? "page" : null)">@(User.IsInRole("Admin") ? "Bookings" : "My bookings")</a>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <details class="v-user-menu v-admin-nav" data-user-menu>
+                        <summary class="v-user-menu__trigger">Admin <span class="v-user-menu__chevron" aria-hidden="true"></span></summary>
+                        <div class="v-user-menu__dropdown">
+                            <a asp-controller="Bookings" asp-action="Index">Review bookings</a>
+                            <a asp-controller="Venues" asp-action="Index">Manage venues</a>
+                            <a asp-controller="CalendarEvents" asp-action="Index">Manage calendar</a>
+                            <a asp-controller="UserAccounts" asp-action="Index">Users</a>
+                        </div>
+                    </details>
+                }
+            </nav>
+            <div class="v-header__auth">
+                @if (signedIn)
+                {
+                    <details class="v-user-menu" data-user-menu>
+                        <summary class="v-user-menu__trigger">
+                            <span class="v-user-menu__name">@User.Identity?.Name</span>
+                            <span class="v-user-menu__chevron" aria-hidden="true"></span>
+                        </summary>
+                        <div class="v-user-menu__dropdown">
+                            <form asp-controller="UserAccounts" asp-action="Logout" method="post" asp-antiforgery="true">
+                                <button class="v-button v-button--ghost" type="submit">Sign out</button>
+                            </form>
+                        </div>
+                    </details>
+                }
+                else
+                {
+                    <a class="v-header__login" asp-controller="UserAccounts" asp-action="Login">Sign in</a>
+                    <a class="v-header__register" asp-controller="UserAccounts" asp-action="Register">Register</a>
+                }
             </div>
-        </nav>
+        </div>
     </header>
-    <div class="container">
-    <main role="main" class="pb-3">
-            @if (TempData["SuccessMessage"] != null)
-            {
-                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
-            }
-            @if (TempData["InfoMessage"] != null)
-            {
-                <div class="alert alert-info">@TempData["InfoMessage"]</div>
-            }
-            @if (TempData["WarningMessage"] != null)
-            {
-                <div class="alert alert-warning">@TempData["WarningMessage"]</div>
-            }
-            @if (TempData["ErrorMessage"] != null)
-            {
-                <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
-            }
+    <main class="v-main" id="main-content" tabindex="-1">
+        <div class="v-main__inner v-main__inner--@(ViewData["PageWidth"] ?? "default")">
+            <partial name="_VenufiedAlerts" />
             @RenderBody()
-        </main>
-    </div>
-
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Venufied_APPDEV - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </main>
+    <footer class="v-footer">
+        <div class="v-footer__inner">
+            <div class="v-footer__brand"><a class="v-footer__logo" asp-controller="Home" asp-action="Index">Venufied</a><p>Polytechnic University of the Philippines · FAMO</p></div>
+            <nav class="v-footer__links" aria-label="Footer navigation">
+                <a asp-controller="Venues" asp-action="Index">Venues</a>
+                <a asp-controller="CalendarEvents" asp-action="Index">Calendar</a>
+                <a asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </nav>
         </div>
     </footer>
+    <partial name="_ConfirmModal" />
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script src="~/js/site.js" defer asp-append-version="true"></script>
+    <script src="~/js/venufied.js" defer asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

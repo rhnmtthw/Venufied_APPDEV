@@ -1,4 +1,33 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+(() => {
+  const dialog = document.querySelector("#confirm-action");
+  let pending;
+  const confirmed = new WeakSet();
 
-// Write your JavaScript code.
+  if (dialog instanceof HTMLDialogElement && dialog.showModal) {
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.dataset.confirm || confirmed.has(form)) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      pending = { form, button: event.submitter };
+      dialog.querySelector("#confirm-message").textContent = form.dataset.confirm;
+      dialog.returnValue = "";
+      dialog.showModal();
+    }, true);
+
+    dialog.addEventListener("close", () => {
+      if (!pending) return;
+      const { form, button } = pending;
+      pending = undefined;
+      button?.focus();
+      if (dialog.returnValue !== "confirm") return;
+      confirmed.add(form);
+      try {
+        form.requestSubmit(button ?? undefined);
+      } finally {
+        confirmed.delete(form);
+      }
+    });
+  }
+})();
