@@ -203,3 +203,4 @@ h1, h2, h3 { color: #4a0000; line-height: 1.2; }
  .v-table:has([data-label]) td, .v-table:has([data-label]) th[scope="row"] { display: flex; gap: 1rem; justify-content: space-between; align-items: baseline; text-align: right; overflow-wrap: anywhere; }
  .v-table [data-label]::before { content: attr(data-label); flex: 0 0 40%; text-align: left; font-weight: 600; }
 }
+.v-select:focus, .v-select:focus-visible, .v-select:active { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%236e0b0b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1rem; }
