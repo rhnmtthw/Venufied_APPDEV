@@ -253,3 +253,12 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 @media (max-width: 575.98px) {
   .num-badge, .v-stepper__number { width: var(--badge-num-size-sm); height: var(--badge-num-size-sm); }
 }
+
+.v-brand { flex-direction: row; align-items: center; gap: .5rem; }
+.v-brand__text { padding-left: 0; }
+.v-brand__text::before { content: none; }
+.v-brand__symbol { display: block; flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .v-brand__symbol { transition: transform .2s ease, filter .2s ease; }
+  .v-brand:hover .v-brand__symbol, .v-brand:focus-visible .v-brand__symbol { transform: translateY(-2px) scale(1.08); filter: drop-shadow(0 3px 5px rgba(0,0,0,.25)); }
+}
