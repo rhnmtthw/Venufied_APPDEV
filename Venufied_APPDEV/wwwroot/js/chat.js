@@ -14,6 +14,25 @@
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 
+  // Restore the signed-in user's saved conversation so a page change does not wipe the panel.
+  const historyUrl = widget.dataset.chatHistoryUrl;
+  if (historyUrl) {
+    fetch(historyUrl, { headers: { Accept: "application/json" } })
+      .then(response => (response.ok ? response.json() : { messages: [] }))
+      .then(result => {
+        const saved = result.messages || [];
+        if (!saved.length || messages.querySelector(".v-chat__bubble--user")) return;
+        saved.forEach(item => {
+          const message = document.createElement("p");
+          message.className = "v-chat__bubble v-chat__bubble--" + (item.role === "user" ? "user" : "bot");
+          message.textContent = item.role === "user" ? item.text : formatBotReply(item.text);
+          messages.insertBefore(message, typing);
+        });
+        messages.scrollTop = messages.scrollHeight;
+      })
+      .catch(() => {});
+  }
+
   opener.addEventListener("click", () => { dialog.showModal(); input.focus(); });
   widget.querySelector("[data-chat-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => opener.focus());
