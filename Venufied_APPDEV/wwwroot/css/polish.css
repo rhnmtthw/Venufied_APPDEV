@@ -25,6 +25,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .field-validation-error::before { content: "⚠ "; }
 .v-field__label { font-size: .9375rem; font-weight: 600; }
 .v-select { background-image: linear-gradient(45deg, transparent 50%, #594b46 50%),linear-gradient(135deg,#594b46 50%,transparent 50%); background-position: calc(100% - 20px) 50%,calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+.v-register-form input[type="date"] { padding-right: 1rem; }
 .v-button { min-height: 44px; border-radius: 8px; font-weight: 600; }
 .v-button--primary { background: var(--v-maroon); border: 1px solid var(--v-maroon); color: white; }
 .v-button--secondary { background: white; border: 1px solid var(--v-maroon); color: var(--v-maroon); }
