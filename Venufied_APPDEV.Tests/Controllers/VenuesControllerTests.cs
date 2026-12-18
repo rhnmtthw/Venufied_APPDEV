@@ -94,10 +94,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             return venue;
         }
 
-        // ------------------------------------------------
-        // INDEX TESTS
-        // ------------------------------------------------
-
+      
         // VC001: Display all venues in alphabetical order.
         [Test]
         public async Task VC001_Index_ReturnsAllVenuesInAlphabeticalOrder()
@@ -252,9 +249,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(categories, Is.Ordered);
         }
 
-        // ------------------------------------------------
-        // CREATE TESTS
-        // ------------------------------------------------
+        
 
         // VC007: Display the Create form.
         [Test]
@@ -314,10 +309,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(await _context.Venues.CountAsync(), Is.EqualTo(0));
         }
 
-        // ------------------------------------------------
-        // DETAILS TESTS
-        // ------------------------------------------------
-
+        
         // VC010: Display an existing venue.
         [Test]
         public async Task VC010_Details_ExistingVenue_ReturnsVenue()
@@ -367,9 +359,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(result, Is.InstanceOf<NotFoundResult>());
         }
 
-        // ------------------------------------------------
-        // EDIT TESTS
-        // ------------------------------------------------
+       
 
         // VC013: Display the Edit form.
         [Test]
@@ -514,10 +504,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(result, Is.InstanceOf<NotFoundResult>());
         }
 
-        // ------------------------------------------------
-        // TOGGLE RENTABLE TESTS
-        // ------------------------------------------------
-
+       
         // VC020: Disable a rentable venue.
         [Test]
         public async Task VC020_ToggleRentable_RentableVenue_DisablesVenue()
@@ -578,10 +565,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(result, Is.InstanceOf<NotFoundResult>());
         }
 
-        // ------------------------------------------------
-        // DELETE GET TESTS
-        // ------------------------------------------------
-
+       
         // VC023: Display the Delete confirmation page.
         [Test]
         public async Task VC023_Delete_Get_ExistingVenue_ReturnsView()
@@ -628,9 +612,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             Assert.That(result, Is.InstanceOf<NotFoundResult>());
         }
 
-        // ------------------------------------------------
-        // DELETE CONFIRMED TESTS
-        // ------------------------------------------------
+      
 
         // VC026: Delete a venue without bookings.
         [Test]

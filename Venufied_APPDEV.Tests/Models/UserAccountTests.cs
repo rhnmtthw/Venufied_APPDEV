@@ -10,7 +10,6 @@ namespace Venufied_APPDEV.Tests
 {
     public class UserAccountTests
     {
-        // Helper method for validating the model
         private IList<ValidationResult> ValidateModel(
             UserAccount account)
         {
@@ -28,7 +27,6 @@ namespace Venufied_APPDEV.Tests
             return results;
         }
 
-        // UA-001: Test UserAccount object creation
         [Fact]
         public void UserAccount_ShouldCreateSuccessfully()
         {
@@ -42,7 +40,6 @@ namespace Venufied_APPDEV.Tests
             Xunit.Assert.NotNull(result);
         }
 
-        // UA-002: Test valid IdNumber
         [Fact]
         public void IdNumber_ShouldAcceptValidValue()
         {
@@ -60,7 +57,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("IdNumber"));
         }
 
-        // UA-003: Test IdNumber exceeding 50 characters
         [Fact]
         public void IdNumber_ShouldRejectMoreThan50Characters()
         {
@@ -78,7 +74,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("IdNumber"));
         }
 
-        // UA-004: Test valid FullName
         [Fact]
         public void FullName_ShouldAcceptValidValue()
         {
@@ -96,7 +91,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("FullName"));
         }
 
-        // UA-005: Test FullName exceeding 150 characters
         [Fact]
         public void FullName_ShouldRejectMoreThan150Characters()
         {
@@ -114,7 +108,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("FullName"));
         }
 
-        // UA-006: Test valid Email
         [Fact]
         public void Email_ShouldAcceptValidEmail()
         {
@@ -132,7 +125,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("Email"));
         }
 
-        // UA-007: Test invalid Email
         [Fact]
         public void Email_ShouldRejectInvalidEmail()
         {
@@ -150,7 +142,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("Email"));
         }
 
-        // UA-008: Test Email exceeding 150 characters
         [Fact]
         public void Email_ShouldRejectMoreThan150Characters()
         {
@@ -168,7 +159,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("Email"));
         }
 
-        // UA-009: Test required IdNumber
         [Fact]
         public void IdNumber_ShouldNotBeEmpty()
         {
@@ -186,7 +176,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("IdNumber"));
         }
 
-        // UA-010: Test required FullName
         [Fact]
         public void FullName_ShouldNotBeEmpty()
         {
@@ -204,7 +193,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("FullName"));
         }
 
-        // UA-011: Test required Email
         [Fact]
         public void Email_ShouldNotBeEmpty()
         {
@@ -222,7 +210,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("Email"));
         }
 
-        // UA-012: Test required PasswordHash
         [Fact]
         public void PasswordHash_ShouldNotBeEmpty()
         {
@@ -240,7 +227,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("PasswordHash"));
         }
 
-        // UA-013: Test valid UserRole values
         [Theory]
         [InlineData(UserRole.Student)]
         [InlineData(UserRole.EmployeeFaculty)]
@@ -257,7 +243,6 @@ namespace Venufied_APPDEV.Tests
             Xunit.Assert.Equal(role, account.Role);
         }
 
-        // UA-014: Test OrgOrPosition maximum length
         [Fact]
         public void OrgOrPosition_ShouldRejectMoreThan150Characters()
         {
@@ -275,7 +260,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("OrgOrPosition"));
         }
 
-        // UA-015: Test DepartmentOrOffice maximum length
         [Fact]
         public void DepartmentOrOffice_ShouldRejectMoreThan150Characters()
         {
@@ -293,7 +277,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("DepartmentOrOffice"));
         }
 
-        // UA-016: Test AdminInviteTokenUsed maximum length
         [Fact]
         public void AdminInviteTokenUsed_ShouldRejectMoreThan100Characters()
         {
@@ -311,7 +294,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("AdminInviteTokenUsed"));
         }
 
-        // UA-017: Test EmailOtpCode maximum length
         [Fact]
         public void EmailOtpCode_ShouldRejectMoreThan6Characters()
         {
@@ -329,7 +311,6 @@ namespace Venufied_APPDEV.Tests
                 x => x.MemberNames.Contains("EmailOtpCode"));
         }
 
-        // UA-018: Test default IsEmailVerified
         [Fact]
         public void IsEmailVerified_ShouldDefaultToFalse()
         {
@@ -343,7 +324,6 @@ namespace Venufied_APPDEV.Tests
             Xunit.Assert.False(result);
         }
 
-        // UA-019: Test Bookings initialization
         [Fact]
         public void Bookings_ShouldInitializeAsEmptyCollection()
         {
@@ -358,7 +338,6 @@ namespace Venufied_APPDEV.Tests
             Xunit.Assert.Empty(result);
         }
 
-        // UA-020: Test CreatedAtUtc initialization
         [Fact]
         public void CreatedAtUtc_ShouldInitializeWithUtcTime()
         {
