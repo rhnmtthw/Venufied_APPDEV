@@ -50,5 +50,9 @@ namespace Venufied_APPDEV.Services
         Task<bool> HasConfirmedOverlapAsync(Booking booking);
 
         Task<List<Booking>> GetCompetingRequestsAsync(Booking booking);
+
+        List<(string Field, string Message)> GetRequiredEndorserErrors(Booking booking);
+
+        Task<BookingValidationResult> ValidateNewBookingAsync(Booking booking);
     }
 }

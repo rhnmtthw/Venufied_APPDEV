@@ -425,5 +425,90 @@ namespace Venufied_APPDEV.Services
 
             return result;
         }
+
+        public List<(string Field, string Message)> GetRequiredEndorserErrors(Booking booking)
+        {
+            var errors = new List<(string Field, string Message)>();
+
+            switch (booking.NatureOfActivity)
+            {
+                case NatureOfActivity.AdministrativeOffice:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Office Director name is required for Administrative Office activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Concerned Vice President name is required."));
+                    break;
+
+                case NatureOfActivity.AcademicRequirement:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Department Chairperson name is required for Academic Requirements."));
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        errors.Add((nameof(booking.SecondaryEndorserName), "College Dean name is required for Academic Requirements."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Academic Affairs (VPAA) name is required."));
+                    break;
+
+                case NatureOfActivity.StudentOrgNonAcademic:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Organization Adviser name is required for Student Organization activities."));
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        errors.Add((nameof(booking.SecondaryEndorserName), "OSS Director name is required for Student Organization activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Student Affairs & Services (VPSAS) name is required."));
+                    break;
+
+                case NatureOfActivity.ResearchOrExtension:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Office Director name is required for Research/Extension activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Research, Extension & Development name is required."));
+                    break;
+            }
+
+            return errors;
+        }
+
+        public async Task<BookingValidationResult> ValidateNewBookingAsync(Booking booking)
+        {
+            var result = new BookingValidationResult();
+
+            var annotationResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            var validationContext = new System.ComponentModel.DataAnnotations.ValidationContext(booking);
+            if (!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                    booking, validationContext, annotationResults, validateAllProperties: true))
+            {
+                foreach (var item in annotationResults)
+                {
+                    string field = item.MemberNames.FirstOrDefault() ?? string.Empty;
+                    result.Errors.Add((field, item.ErrorMessage ?? "Invalid value."));
+                }
+            }
+
+            result.Errors.AddRange(GetRequiredEndorserErrors(booking));
+
+            var venue = await _context.Venues
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id == booking.VenueId && v.IsRentable);
+
+            if (venue == null)
+            {
+                result.Errors.Add((nameof(booking.VenueId), "Please select a valid, rentable PUP venue."));
+                return result;
+            }
+
+            result.Venue = venue;
+
+            var feeResult = CalculateEstimatedVenueFee(venue, booking.StartDateTime, booking.EndDateTime);
+            if (!feeResult.IsValid)
+            {
+                result.Errors.Add((nameof(booking.EndDateTime), feeResult.ErrorMessage ?? "Invalid booking time."));
+            }
+            else
+            {
+                result.EstimatedFee = feeResult.EstimatedFee;
+            }
+
+            return result;
+        }
     }
 }

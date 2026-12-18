@@ -16,6 +16,7 @@ namespace Venufied_APPDEV.Data
         public DbSet<BookingEquipment> BookingEquipments => Set<BookingEquipment>();
         public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
         public DbSet<Notification> Notifications => Set<Notification>();
+        public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -58,6 +59,16 @@ namespace Venufied_APPDEV.Data
                 .WithMany()
                 .HasForeignKey(n => n.UserAccountId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ChatMessage>()
+                .HasOne(c => c.UserAccount)
+                .WithMany()
+                .HasForeignKey(c => c.UserAccountId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Fast lookup of one user's most recent messages
+            modelBuilder.Entity<ChatMessage>()
+                .HasIndex(c => new { c.UserAccountId, c.Id });
         }
     }
 }

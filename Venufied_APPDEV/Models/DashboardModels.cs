@@ -1,6 +1,6 @@
-using Venufied_APPDEV.Models;
+﻿using Venufied_APPDEV.Models;
 
-namespace Venufied_APPDEV.Services
+namespace Venufied_APPDEV.Models
 {
     // Named filters the dashboard links use on the Bookings page (?queue=...)
     public enum BookingQueue
@@ -60,3 +60,4 @@ namespace Venufied_APPDEV.Services
         public bool IsFirstInLine { get; set; }
     }
 }
+
