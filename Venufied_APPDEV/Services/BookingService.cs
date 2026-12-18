@@ -181,8 +181,35 @@ namespace Venufied_APPDEV.Services
         public async Task<(bool HasScheduleConflict, bool HasCapacityWarning, List<string> WarningMessages)> EvaluateBookingWarningsAsync(
             Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId = null)
         {
-            var warnings = new List<string>();
-            bool hasScheduleConflict = false;
+            var reasons = await BuildWarningReasonsAsync(venue, start, end, expectedAttendees, ignoreBookingId, false);
+
+            bool hasScheduleConflict = reasons.Any(r => r.Kind == BookingWarningKind.ScheduleConflict);
+            bool hasCapacityWarning = reasons.Any(r => r.Kind == BookingWarningKind.Capacity);
+
+            return (hasScheduleConflict, hasCapacityWarning, reasons.Select(r => r.Message).ToList());
+        }
+
+        public async Task<List<BookingWarningReason>> GetWarningReasonsAsync(Booking booking, bool revealOtherBookings)
+        {
+            if (!booking.HasScheduleConflictWarning && !booking.HasCapacityWarning)
+            {
+                return new List<BookingWarningReason>();
+            }
+
+            var venue = booking.Venue ?? await _context.Venues.FindAsync(booking.VenueId);
+            if (venue == null)
+            {
+                return new List<BookingWarningReason>();
+            }
+
+            return await BuildWarningReasonsAsync(
+                venue, booking.StartDateTime, booking.EndDateTime, booking.ExpectedAttendees, booking.Id, revealOtherBookings);
+        }
+
+        private async Task<List<BookingWarningReason>> BuildWarningReasonsAsync(
+            Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId, bool revealOtherBookings)
+        {
+            var reasons = new List<BookingWarningReason>();
 
             // Check active overlapping bookings (ignore Rejected and Cancelled)
             var overlappingBookings = await _context.Bookings
@@ -194,24 +221,19 @@ namespace Venufied_APPDEV.Services
                     && b.EndDateTime > start)
                 .ToListAsync();
 
-            bool hasConfirmedOverlap = overlappingBookings
-                .Any(b => b.Status == BookingStatus.Confirmed);
-
-            bool hasInReviewOverlap = overlappingBookings
-                .Any(b => b.Status == BookingStatus.Pending
-                       || b.Status == BookingStatus.Endorsed
-                       || b.Status == BookingStatus.Assessed
-                       || b.Status == BookingStatus.Paid);
-
-            if (hasConfirmedOverlap)
+            foreach (var booking in overlappingBookings)
             {
-                hasScheduleConflict = true;
-                warnings.Add("Warning: This venue already has a CONFIRMED booking during your selected schedule.");
-            }
-            else if (hasInReviewOverlap)
-            {
-                hasScheduleConflict = true;
-                warnings.Add("Heads up: Another request is waiting for FAMO approval for this venue and time.");
+                string overlapped = revealOtherBookings
+                    ? $"booking \"{booking.EventTitle}\" ({booking.Status})"
+                    : booking.Status == BookingStatus.Confirmed
+                        ? "a confirmed booking"
+                        : "another request still in review";
+
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.ScheduleConflict,
+                    Message = $"Schedule conflict: overlaps {overlapped} on {FormatTimeRange(booking.StartDateTime, booking.EndDateTime)}"
+                });
             }
 
             var blockingEvents = await _context.CalendarEvents
@@ -221,19 +243,34 @@ namespace Venufied_APPDEV.Services
                     && c.EndDateTime > start)
                 .ToListAsync();
 
-            if (blockingEvents.Any())
+            foreach (var calendarEvent in blockingEvents)
             {
-                hasScheduleConflict = true;
-                warnings.Add("Calendar warning: A holiday or university event with venue blocking overlaps this schedule.");
+                string eventType = calendarEvent.EventType == CalendarEventType.Holiday ? "holiday" : "university event";
+
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.ScheduleConflict,
+                    Message = $"Schedule conflict: overlaps {eventType} \"{calendarEvent.Title}\" on {FormatTimeRange(calendarEvent.StartDateTime, calendarEvent.EndDateTime)}"
+                });
             }
 
-            bool hasCapacityWarning = expectedAttendees > venue.Capacity;
-            if (hasCapacityWarning)
+            if (expectedAttendees > venue.Capacity)
             {
-                warnings.Add($"Capacity warning: Expected attendees ({expectedAttendees}) exceed {venue.Name}'s capacity ({venue.Capacity}).");
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.Capacity,
+                    Message = $"Capacity: {expectedAttendees} expected attendees exceed the venue capacity of {venue.Capacity}"
+                });
             }
 
-            return (hasScheduleConflict, hasCapacityWarning, warnings);
+            return reasons;
+        }
+
+        private static string FormatTimeRange(DateTime start, DateTime end)
+        {
+            return start.Date == end.Date
+                ? $"{start:MMM d, yyyy h:mm tt} to {end:h:mm tt}"
+                : $"{start:MMM d, yyyy h:mm tt} to {end:MMM d, yyyy h:mm tt}";
         }
 
         // 1. SAME VENUE, OTHER TIMES (Only Confirmed bookings & blocking events block slots)

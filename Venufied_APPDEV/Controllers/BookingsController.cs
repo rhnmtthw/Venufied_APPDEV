@@ -83,6 +83,15 @@ namespace Venufied_APPDEV.Controllers
                 .OrderByDescending(b => b.Id)
                 .ToListAsync();
 
+            // Each flagged booking gets its reasons so the list can say why it was flagged
+            bool isFamo = User.IsInRole("Admin");
+            var warningReasons = new Dictionary<int, List<BookingWarningReason>>();
+            foreach (var flagged in bookings.Where(b => b.HasScheduleConflictWarning || b.HasCapacityWarning))
+            {
+                warningReasons[flagged.Id] = await _bookingService.GetWarningReasonsAsync(flagged, isFamo);
+            }
+            ViewData["WarningReasonsByBookingId"] = warningReasons;
+
             if (User.IsInRole("Admin"))
             {
                 // "Pending" here means every request still in progress, not just newly submitted ones
@@ -155,6 +164,8 @@ namespace Venufied_APPDEV.Controllers
             {
                 return Forbid();
             }
+
+            ViewData["WarningReasons"] = await _bookingService.GetWarningReasonsAsync(booking, isAdmin);
 
             // Tell the view which buttons and forms to show
             ViewBag.CancellationDeadline = _bookingService.GetCancellationDeadline(booking);
