@@ -57,12 +57,12 @@
         }
         @if (User.IsInRole("Admin"))
         {
-            <div class="v-actions v-admin-actions">
-                <a asp-controller="Venues" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
-                <a asp-controller="Venues" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+            <div class="v-actions v-admin-actions" role="group" aria-label="Manage @Model.Name">
+                <a class="v-admin-actions__link" asp-controller="Venues" asp-action="Edit" asp-route-id="@Model.Id">Edit</a>
+                <a class="v-admin-actions__link v-admin-actions__link--danger" asp-controller="Venues" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
                 <form asp-controller="Venues" asp-action="ToggleRentable" asp-route-id="@Model.Id" method="post" asp-antiforgery="true"
                       data-confirm="@(Model.IsRentable ? $"Stop taking requests for {Model.Name}?" : $"Allow requests for {Model.Name}?")">
-                    <button class="v-button v-button--secondary v-button--small" type="submit">@(Model.IsRentable ? "Stop rentals" : "Allow rentals")</button>
+                    <button class="v-button v-button--secondary v-button--small v-admin-actions__toggle" type="submit">@(Model.IsRentable ? "Stop rentals" : "Allow rentals")</button>
                 </form>
             </div>
         }

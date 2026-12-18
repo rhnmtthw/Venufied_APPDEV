@@ -583,6 +583,35 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-directory-grid .v-venue-card .v-chips li { padding: .25rem .65rem; font-size: .78rem; line-height: 1.2; }
 .v-directory-grid .v-venue-card__body > div:has(> .v-button),
 .v-directory-grid .v-venue-card__body > button { margin-top: auto; }
+.v-directory-grid .v-venue-card__body > .v-admin-actions {
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, .9fr) minmax(0, 1.8fr);
+  align-items: center;
+  gap: .4rem;
+  margin-top: .25rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--v-border);
+}
+.v-admin-actions__link {
+  display: grid;
+  min-width: 0;
+  min-height: 2.5rem;
+  place-items: center;
+  padding: .4rem .2rem;
+  border-radius: var(--v-radius-pill);
+  background: #faf6f3;
+  color: var(--v-maroon);
+  font-size: .82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.v-admin-actions__link:hover { background: var(--v-red-50); text-decoration: none; }
+.v-admin-actions__link--danger { color: #a52828; }
+.v-admin-actions__link:focus-visible { outline-offset: 1px; }
+.v-admin-actions > form { min-width: 0; margin: 0; }
+.v-admin-actions__toggle { width: 100%; min-height: 2.5rem; padding: .4rem .5rem; font-size: .8rem; line-height: 1.2; white-space: nowrap; }
 
 /* Calendar venue filter spacing */
 .v-calendar-controls .v-field { gap: .5rem; }
