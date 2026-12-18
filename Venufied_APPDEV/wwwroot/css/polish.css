@@ -41,6 +41,8 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .v-home-steps__grid .v-card { height: 100%; }
 .v-directory-grid { display: grid; grid-template-columns: 1fr; gap: var(--v-space-3); }
 .v-directory-grid .v-venue-card { height: 100%; display: flex; flex-direction: column; }
+.v-directory-section { display: grid; gap: var(--v-space-3); }
+.v-directory-section__title { margin: 0; color: var(--v-maroon); font-size: 1.25rem; }
 .v-venue-card__media { min-height: 80px; height: 80px; flex: none; }
 .v-venue-card__media svg { width: 32px; height: 32px; }
 .v-venue-card__body { flex: 1; display: flex; flex-direction: column; gap: 12px; }
@@ -339,6 +341,12 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details .v-card { height: auto; margin: 0; min-width: 0; }
 .venue-details__booking-stack { position: sticky; top: 5.5rem; align-self: start; display: grid; gap: 1rem; min-width: 0; }
 .venue-details__image-placeholder { display: grid; aspect-ratio: 16 / 10; place-items: center; overflow: hidden; border: 1px dashed #cfa3a3; border-radius: var(--v-radius-card); background: linear-gradient(145deg, #f4e8e8, #eee5e2); color: var(--v-text-muted); font-size: .875rem; font-weight: 600; letter-spacing: .04em; }
+.venue-details__tour-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; list-style: none; cursor: pointer; }
+.venue-details__tour-toggle::-webkit-details-marker { display: none; }
+.venue-details__tour-toggle::after { content: "+"; font-size: 1.25rem; line-height: 1; }
+.venue-details__tour[open] .venue-details__tour-toggle::after { content: "−"; }
+.venue-details__tour-frame { position: relative; display: grid; aspect-ratio: 16 / 10; place-items: center; overflow: hidden; border: 1px dashed #cfa3a3; border-radius: var(--v-radius-card); background: #f7f2f2; color: var(--v-text-muted); font-size: .875rem; text-align: center; }
+.venue-details__tour-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .venue-details__booking h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
 .venue-details__booking p { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 .venue-details__name { font-size: 1.1rem; font-weight: 600; }
