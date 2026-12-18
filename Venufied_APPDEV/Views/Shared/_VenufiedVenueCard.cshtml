@@ -36,7 +36,10 @@
         }
         @if (Model.IsRentable)
         {
-            <p class="v-venue-card__rate">₱@Model.DayInitialFourHoursFee.ToString("N2") for the first 4 daytime hours</p>
+            @if (Model.DayInitialFourHoursFee > 0)
+            {
+                <p class="v-venue-card__rate">₱@Model.DayInitialFourHoursFee.ToString("N2") for the first 4 daytime hours</p>
+            }
             <div>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
