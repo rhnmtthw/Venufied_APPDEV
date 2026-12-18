@@ -1,6 +1,8 @@
 ﻿using Venufied_APPDEV.Models;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Services;
 
 namespace Venufied_APPDEV.Controllers
@@ -12,11 +14,42 @@ namespace Venufied_APPDEV.Controllers
 
     public class ChatController : Controller
     {
-        private readonly IChatService _chatService;
+        private const int HistoryDisplayLimit = 30;
 
-        public ChatController(IChatService chatService)
+        private readonly IChatService _chatService;
+        private readonly ApplicationDbContext _context;
+
+        public ChatController(IChatService chatService, ApplicationDbContext context)
         {
             _chatService = chatService;
+            _context = context;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> History(CancellationToken cancellationToken)
+        {
+            int? userId = GetCurrentUserId();
+            if (userId == null)
+            {
+                return Json(new { messages = Array.Empty<object>() });
+            }
+
+            List<ChatMessage> recent = await _context.ChatMessages.AsNoTracking()
+                .Where(c => c.UserAccountId == userId.Value)
+                .OrderByDescending(c => c.Id)
+                .Take(HistoryDisplayLimit)
+                .ToListAsync(cancellationToken);
+
+            recent.Reverse();
+
+            return Json(new
+            {
+                messages = recent.Select(m => new
+                {
+                    role = m.Role == "user" ? "user" : "bot",
+                    text = m.Content
+                })
+            });
         }
 
         [HttpPost]

@@ -1,4 +1,4 @@
-<div class="v-chat" data-chat data-chat-url="@Url.Action("Ask", "Chat")">
+<div class="v-chat" data-chat data-chat-url="@Url.Action("Ask", "Chat")" data-chat-history-url="@(User.Identity?.IsAuthenticated == true ? Url.Action("History", "Chat") : null)">
     <button class="v-chat__launcher" type="button" aria-label="Open chat assistant" data-chat-open>
         <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="4" y="7" width="16" height="13" rx="4" />
