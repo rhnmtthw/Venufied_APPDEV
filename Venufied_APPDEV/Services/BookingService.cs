@@ -181,8 +181,35 @@ namespace Venufied_APPDEV.Services
         public async Task<(bool HasScheduleConflict, bool HasCapacityWarning, List<string> WarningMessages)> EvaluateBookingWarningsAsync(
             Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId = null)
         {
-            var warnings = new List<string>();
-            bool hasScheduleConflict = false;
+            var reasons = await BuildWarningReasonsAsync(venue, start, end, expectedAttendees, ignoreBookingId, false);
+
+            bool hasScheduleConflict = reasons.Any(r => r.Kind == BookingWarningKind.ScheduleConflict);
+            bool hasCapacityWarning = reasons.Any(r => r.Kind == BookingWarningKind.Capacity);
+
+            return (hasScheduleConflict, hasCapacityWarning, reasons.Select(r => r.Message).ToList());
+        }
+
+        public async Task<List<BookingWarningReason>> GetWarningReasonsAsync(Booking booking, bool revealOtherBookings)
+        {
+            if (!booking.HasScheduleConflictWarning && !booking.HasCapacityWarning)
+            {
+                return new List<BookingWarningReason>();
+            }
+
+            var venue = booking.Venue ?? await _context.Venues.FindAsync(booking.VenueId);
+            if (venue == null)
+            {
+                return new List<BookingWarningReason>();
+            }
+
+            return await BuildWarningReasonsAsync(
+                venue, booking.StartDateTime, booking.EndDateTime, booking.ExpectedAttendees, booking.Id, revealOtherBookings);
+        }
+
+        private async Task<List<BookingWarningReason>> BuildWarningReasonsAsync(
+            Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId, bool revealOtherBookings)
+        {
+            var reasons = new List<BookingWarningReason>();
 
             // Check active overlapping bookings (ignore Rejected and Cancelled)
             var overlappingBookings = await _context.Bookings
@@ -194,24 +221,19 @@ namespace Venufied_APPDEV.Services
                     && b.EndDateTime > start)
                 .ToListAsync();
 
-            bool hasConfirmedOverlap = overlappingBookings
-                .Any(b => b.Status == BookingStatus.Confirmed);
-
-            bool hasInReviewOverlap = overlappingBookings
-                .Any(b => b.Status == BookingStatus.Pending
-                       || b.Status == BookingStatus.Endorsed
-                       || b.Status == BookingStatus.Assessed
-                       || b.Status == BookingStatus.Paid);
-
-            if (hasConfirmedOverlap)
+            foreach (var booking in overlappingBookings)
             {
-                hasScheduleConflict = true;
-                warnings.Add("Warning: This venue already has a CONFIRMED booking during your selected schedule.");
-            }
-            else if (hasInReviewOverlap)
-            {
-                hasScheduleConflict = true;
-                warnings.Add("Heads up: Another request is waiting for FAMO approval for this venue and time.");
+                string overlapped = revealOtherBookings
+                    ? $"booking \"{booking.EventTitle}\" ({booking.Status})"
+                    : booking.Status == BookingStatus.Confirmed
+                        ? "a confirmed booking"
+                        : "another request still in review";
+
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.ScheduleConflict,
+                    Message = $"Schedule conflict: overlaps {overlapped} on {FormatTimeRange(booking.StartDateTime, booking.EndDateTime)}"
+                });
             }
 
             var blockingEvents = await _context.CalendarEvents
@@ -221,19 +243,34 @@ namespace Venufied_APPDEV.Services
                     && c.EndDateTime > start)
                 .ToListAsync();
 
-            if (blockingEvents.Any())
+            foreach (var calendarEvent in blockingEvents)
             {
-                hasScheduleConflict = true;
-                warnings.Add("Calendar warning: A holiday or university event with venue blocking overlaps this schedule.");
+                string eventType = calendarEvent.EventType == CalendarEventType.Holiday ? "holiday" : "university event";
+
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.ScheduleConflict,
+                    Message = $"Schedule conflict: overlaps {eventType} \"{calendarEvent.Title}\" on {FormatTimeRange(calendarEvent.StartDateTime, calendarEvent.EndDateTime)}"
+                });
             }
 
-            bool hasCapacityWarning = expectedAttendees > venue.Capacity;
-            if (hasCapacityWarning)
+            if (expectedAttendees > venue.Capacity)
             {
-                warnings.Add($"Capacity warning: Expected attendees ({expectedAttendees}) exceed {venue.Name}'s capacity ({venue.Capacity}).");
+                reasons.Add(new BookingWarningReason
+                {
+                    Kind = BookingWarningKind.Capacity,
+                    Message = $"Capacity: {expectedAttendees} expected attendees exceed the venue capacity of {venue.Capacity}"
+                });
             }
 
-            return (hasScheduleConflict, hasCapacityWarning, warnings);
+            return reasons;
+        }
+
+        private static string FormatTimeRange(DateTime start, DateTime end)
+        {
+            return start.Date == end.Date
+                ? $"{start:MMM d, yyyy h:mm tt} to {end:h:mm tt}"
+                : $"{start:MMM d, yyyy h:mm tt} to {end:MMM d, yyyy h:mm tt}";
         }
 
         // 1. SAME VENUE, OTHER TIMES (Only Confirmed bookings & blocking events block slots)
@@ -421,6 +458,91 @@ namespace Venufied_APPDEV.Services
             {
                 result.SameVenueFreeSlots = await GetFreeSlotsAsync(venueId, start.Date);
                 result.AlternativeVenues = await GetAlternativeVenuesAsync(start, end, expectedAttendees, excludeVenueId: venueId);
+            }
+
+            return result;
+        }
+
+        public List<(string Field, string Message)> GetRequiredEndorserErrors(Booking booking)
+        {
+            var errors = new List<(string Field, string Message)>();
+
+            switch (booking.NatureOfActivity)
+            {
+                case NatureOfActivity.AdministrativeOffice:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Office Director name is required for Administrative Office activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Concerned Vice President name is required."));
+                    break;
+
+                case NatureOfActivity.AcademicRequirement:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Department Chairperson name is required for Academic Requirements."));
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        errors.Add((nameof(booking.SecondaryEndorserName), "College Dean name is required for Academic Requirements."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Academic Affairs (VPAA) name is required."));
+                    break;
+
+                case NatureOfActivity.StudentOrgNonAcademic:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Organization Adviser name is required for Student Organization activities."));
+                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
+                        errors.Add((nameof(booking.SecondaryEndorserName), "OSS Director name is required for Student Organization activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Student Affairs & Services (VPSAS) name is required."));
+                    break;
+
+                case NatureOfActivity.ResearchOrExtension:
+                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
+                        errors.Add((nameof(booking.EndorserOrAdviserName), "Office Director name is required for Research/Extension activities."));
+                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
+                        errors.Add((nameof(booking.ApproverName), "Vice President for Research, Extension & Development name is required."));
+                    break;
+            }
+
+            return errors;
+        }
+
+        public async Task<BookingValidationResult> ValidateNewBookingAsync(Booking booking)
+        {
+            var result = new BookingValidationResult();
+
+            var annotationResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+            var validationContext = new System.ComponentModel.DataAnnotations.ValidationContext(booking);
+            if (!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+                    booking, validationContext, annotationResults, validateAllProperties: true))
+            {
+                foreach (var item in annotationResults)
+                {
+                    string field = item.MemberNames.FirstOrDefault() ?? string.Empty;
+                    result.Errors.Add((field, item.ErrorMessage ?? "Invalid value."));
+                }
+            }
+
+            result.Errors.AddRange(GetRequiredEndorserErrors(booking));
+
+            var venue = await _context.Venues
+                .AsNoTracking()
+                .FirstOrDefaultAsync(v => v.Id == booking.VenueId && v.IsRentable);
+
+            if (venue == null)
+            {
+                result.Errors.Add((nameof(booking.VenueId), "Please select a valid, rentable PUP venue."));
+                return result;
+            }
+
+            result.Venue = venue;
+
+            var feeResult = CalculateEstimatedVenueFee(venue, booking.StartDateTime, booking.EndDateTime);
+            if (!feeResult.IsValid)
+            {
+                result.Errors.Add((nameof(booking.EndDateTime), feeResult.ErrorMessage ?? "Invalid booking time."));
+            }
+            else
+            {
+                result.EstimatedFee = feeResult.EstimatedFee;
             }
 
             return result;

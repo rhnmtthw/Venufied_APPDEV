@@ -10,6 +10,8 @@ namespace Venufied_APPDEV.Services
         Task<(bool HasScheduleConflict, bool HasCapacityWarning, List<string> WarningMessages)> EvaluateBookingWarningsAsync(
             Venue venue, DateTime start, DateTime end, int expectedAttendees, int? ignoreBookingId = null);
 
+        Task<List<BookingWarningReason>> GetWarningReasonsAsync(Booking booking, bool revealOtherBookings);
+
         Task<List<FreeTimeSlot>> GetFreeSlotsAsync(int venueId, DateTime date);
 
         Task<List<AlternativeVenueRecommendation>> GetAlternativeVenuesAsync(
@@ -50,5 +52,9 @@ namespace Venufied_APPDEV.Services
         Task<bool> HasConfirmedOverlapAsync(Booking booking);
 
         Task<List<Booking>> GetCompetingRequestsAsync(Booking booking);
+
+        List<(string Field, string Message)> GetRequiredEndorserErrors(Booking booking);
+
+        Task<BookingValidationResult> ValidateNewBookingAsync(Booking booking);
     }
 }

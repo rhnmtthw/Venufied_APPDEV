@@ -9,6 +9,7 @@
     var stageOrder = ViewBag.StageOrder as IReadOnlyList<BookingStatus> ?? Enum.GetValues<BookingStatus>();
     var stageLabels = ViewBag.StageLabels as Dictionary<BookingStatus, string> ?? new Dictionary<BookingStatus, string>();
     var conflictGroups = ViewBag.ConflictGroups as IEnumerable<BookingConflictGroup> ?? Array.Empty<BookingConflictGroup>();
+    var warningReasons = ViewData["WarningReasonsByBookingId"] as Dictionary<int, List<BookingWarningReason>> ?? new Dictionary<int, List<BookingWarningReason>>();
     string StageLabel(BookingStatus status) => stageLabels.TryGetValue(status, out var label) ? label : status.ToString();
 }
 
@@ -174,7 +175,23 @@
                                 @foreach (var booking in bookingGroup.Items)
                                 {
                                     <tr class="card-app" data-booking-entry data-status="@booking.Status">
-                                        <th scope="row" data-label="Activity"><a asp-action="Details" asp-route-id="@booking.Id">@booking.EventTitle</a></th>
+                                        <th scope="row" data-label="Activity">
+                                            <a asp-action="Details" asp-route-id="@booking.Id">@booking.EventTitle</a>
+                                            @if (booking.HasScheduleConflictWarning || booking.HasCapacityWarning)
+                                            {
+                                                var reasons = warningReasons.TryGetValue(booking.Id, out var found) ? found : new List<BookingWarningReason>();
+                                                <div class="v-booking-warnings">
+                                                    @foreach (var reason in reasons)
+                                                    {
+                                                        <p class="v-alert v-alert--warning">@reason.Message</p>
+                                                    }
+                                                    @if (reasons.Count == 0)
+                                                    {
+                                                        <p class="v-alert v-alert--warning">Flagged earlier, but no matching record is active now.</p>
+                                                    }
+                                                </div>
+                                            }
+                                        </th>
                                         <td data-label="Venue">@booking.Venue?.Name</td>
                                         <td data-label="Schedule">@booking.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</td>
                                         @if (isAdmin)

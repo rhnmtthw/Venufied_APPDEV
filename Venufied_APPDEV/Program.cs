@@ -22,6 +22,11 @@ builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IFamoPdfService, FamoPdfService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
 
+// AI chatbot: Gemini HTTP client (25s timeout, as before), tools, and chat logic
+builder.Services.AddHttpClient("Gemini", client => client.Timeout = TimeSpan.FromSeconds(25));
+builder.Services.AddScoped<IChatToolService, ChatToolService>();
+builder.Services.AddScoped<IChatService, ChatService>();
+
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {

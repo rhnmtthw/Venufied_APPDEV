@@ -76,14 +76,15 @@
 
             @if (Model.HasScheduleConflictWarning || Model.HasCapacityWarning)
             {
+                var warningReasons = ViewData["WarningReasons"] as List<BookingWarningReason> ?? new List<BookingWarningReason>();
                 <div class="v-booking-warnings" aria-label="Request warnings">
-                    @if (Model.HasScheduleConflictWarning)
+                    @foreach (var reason in warningReasons)
                     {
-                        <p class="v-alert v-alert--warning">The selected schedule has a conflict for FAMO to review.</p>
+                        <p class="v-alert v-alert--warning">@reason.Message</p>
                     }
-                    @if (Model.HasCapacityWarning)
+                    @if (warningReasons.Count == 0)
                     {
-                        <p class="v-alert v-alert--warning">Expected attendance exceeds this venue's listed capacity.</p>
+                        <p class="v-alert v-alert--warning">This request was flagged, but no matching schedule or capacity record is active now.</p>
                     }
                 </div>
             }
