@@ -12,6 +12,13 @@
         <div class="v-actions">
             <button class="v-button v-button--primary" type="submit">Submit booking request</button>
             <a class="v-button v-button--secondary" asp-action="Index">Cancel</a>
+            <div class="booking-submit-progress" data-submit-progress role="status" aria-live="polite" hidden>
+                <partial name="_BookingSuccessIllustration" />
+                <div class="booking-submit-progress__copy">
+                    <strong>Submitting your booking request</strong>
+                    <span>Please wait while we save the request.</span>
+                </div>
+            </div>
         </div>
     </div>
 

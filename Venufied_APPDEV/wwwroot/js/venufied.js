@@ -991,6 +991,11 @@
       }
     }
 
+    const submitProgress = form.querySelector("[data-submit-progress]");
+    if (submitProgress instanceof HTMLElement) {
+      submitProgress.hidden = true;
+    }
+
     form.dataset.vSubmitting = "false";
   };
 
@@ -1011,6 +1016,11 @@
       : form.querySelector('button[type="submit"], button:not([type])');
     if (!(submitter instanceof HTMLButtonElement)) {
       return;
+    }
+
+    const submitProgress = form.querySelector("[data-submit-progress]");
+    if (submitProgress instanceof HTMLElement) {
+      submitProgress.hidden = false;
     }
 
     const state = {
