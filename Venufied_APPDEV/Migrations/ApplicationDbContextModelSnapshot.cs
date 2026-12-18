@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217153818_AddOfficialReceiptFields";
+    public override string LastMigrationId => "20261218133000_AddChatMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -240,6 +240,36 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CalendarEvents");
             });
 
+        modelBuilder.Entity("Venufied_APPDEV.Models.ChatMessage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Content")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<DateTime>("CreatedAtUtc")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Role")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<int>("UserAccountId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserAccountId", "Id");
+
+                b.ToTable("ChatMessages");
+            });
+
         modelBuilder.Entity("Venufied_APPDEV.Models.Notification", b =>
             {
                 var id = b.Property<int>("Id")
@@ -442,6 +472,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.SetNull);
 
                 b.Navigation("Venue");
+            });
+
+        modelBuilder.Entity("Venufied_APPDEV.Models.ChatMessage", b =>
+            {
+                b.HasOne("Venufied_APPDEV.Models.UserAccount", "UserAccount")
+                    .WithMany()
+                    .HasForeignKey("UserAccountId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("UserAccount");
             });
 
         modelBuilder.Entity("Venufied_APPDEV.Models.Notification", b =>

@@ -1,4 +1,4 @@
-﻿namespace Venufied_APPDEV.Services
+﻿namespace Venufied_APPDEV.Models
 {
     public class FreeTimeSlot
     {

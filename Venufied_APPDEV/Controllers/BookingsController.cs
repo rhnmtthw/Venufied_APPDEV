@@ -747,39 +747,10 @@ namespace Venufied_APPDEV.Controllers
         // Helper: Enforces Section 2 required endorsers/approvers per NatureOfActivity
         private void ValidateRequiredEndorsers(Booking booking)
         {
-            switch (booking.NatureOfActivity)
+            // The rules live in BookingService so the AI chatbot uses the same ones.
+            foreach (var error in _bookingService.GetRequiredEndorserErrors(booking))
             {
-                case NatureOfActivity.AdministrativeOffice:
-                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
-                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Office Director name is required for Administrative Office activities.");
-                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
-                        ModelState.AddModelError(nameof(booking.ApproverName), "Concerned Vice President name is required.");
-                    break;
-
-                case NatureOfActivity.AcademicRequirement:
-                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
-                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Department Chairperson name is required for Academic Requirements.");
-                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
-                        ModelState.AddModelError(nameof(booking.SecondaryEndorserName), "College Dean name is required for Academic Requirements.");
-                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
-                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Academic Affairs (VPAA) name is required.");
-                    break;
-
-                case NatureOfActivity.StudentOrgNonAcademic:
-                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
-                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Organization Adviser name is required for Student Organization activities.");
-                    if (string.IsNullOrWhiteSpace(booking.SecondaryEndorserName))
-                        ModelState.AddModelError(nameof(booking.SecondaryEndorserName), "OSS Director name is required for Student Organization activities.");
-                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
-                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Student Affairs & Services (VPSAS) name is required.");
-                    break;
-
-                case NatureOfActivity.ResearchOrExtension:
-                    if (string.IsNullOrWhiteSpace(booking.EndorserOrAdviserName))
-                        ModelState.AddModelError(nameof(booking.EndorserOrAdviserName), "Office Director name is required for Research/Extension activities.");
-                    if (string.IsNullOrWhiteSpace(booking.ApproverName))
-                        ModelState.AddModelError(nameof(booking.ApproverName), "Vice President for Research, Extension & Development name is required.");
-                    break;
+                ModelState.AddModelError(error.Field, error.Message);
             }
         }
 
