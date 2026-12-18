@@ -33,6 +33,7 @@
     addMessage(text, "user");
     input.value = "";
     typing.hidden = false;
+    messages.scrollTop = messages.scrollHeight;
     const button = form.querySelector("button");
     button.disabled = true;
     try {

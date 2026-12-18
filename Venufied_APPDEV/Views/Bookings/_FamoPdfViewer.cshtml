@@ -1,0 +1,80 @@
+@model Booking
+@{
+    var documents = new List<(string Label, string Url)>();
+    if (!string.IsNullOrWhiteSpace(Model.EndorsementPdfPath))
+    {
+        documents.Add(("Signed FaMO form", Url.Content("~" + Model.EndorsementPdfPath)));
+    }
+    if (!string.IsNullOrWhiteSpace(Model.ApprovedEventRequestPdfPath))
+    {
+        documents.Add(("Approved event request", Url.Content("~" + Model.ApprovedEventRequestPdfPath)));
+    }
+
+    documents.Add(("Generated FaMO form", Url.Action("DownloadFamoForm", "Bookings", new { id = Model.Id, inline = true })!));
+    var panelId = $"famo-document-panel-{Model.Id}";
+    var frameId = $"famo-document-frame-{Model.Id}";
+}
+
+<section class="card-app v-card v-card--static v-famo-pdf-viewer" data-pdf-viewer aria-labelledby="famo-documents-title-@Model.Id">
+    <header class="v-card__header"><h2 class="v-card__title" id="famo-documents-title-@Model.Id">Documents</h2></header>
+    <div class="v-card__body v-stack">
+        <div class="v-pdf-tabs" role="tablist" aria-label="Booking documents" aria-orientation="horizontal">
+            @for (int i = 0; i < documents.Count; i++)
+            {
+                var isSelected = i == 0;
+                <button type="button"
+                        role="tab"
+                        id="famo-document-tab-@Model.Id-@i"
+                        class="v-button @(isSelected ? "v-button--primary" : "v-button--secondary")"
+                        aria-selected="@(isSelected ? "true" : "false")"
+                        aria-controls="@panelId"
+                        tabindex="@(isSelected ? "0" : "-1")"
+                        data-pdf-src="@documents[i].Url">
+                    @documents[i].Label
+                </button>
+            }
+        </div>
+        <div class="v-pdf-panel" id="@panelId" role="tabpanel" tabindex="0" aria-labelledby="famo-document-tab-@Model.Id-0" data-pdf-panel>
+            <iframe class="v-pdf-frame" id="@frameId" title="Selected booking document" src="@documents[0].Url" data-pdf-frame></iframe>
+        </div>
+        <p class="v-pdf-open"><a href="@documents[0].Url" target="_blank" rel="noopener noreferrer" data-pdf-open>Open selected document in a new tab</a></p>
+    </div>
+</section>
+
+<script>
+    (() => {
+        const viewer = document.currentScript.previousElementSibling;
+        if (!viewer) return;
+
+        const frame = viewer.querySelector("[data-pdf-frame]");
+        const panel = viewer.querySelector("[data-pdf-panel]");
+        const openLink = viewer.querySelector("[data-pdf-open]");
+        const tabs = [...viewer.querySelectorAll('[role="tab"][data-pdf-src]')];
+
+        function selectTab(tab, moveFocus = false) {
+            tabs.forEach(candidate => {
+                const selected = candidate === tab;
+                candidate.setAttribute("aria-selected", String(selected));
+                candidate.tabIndex = selected ? 0 : -1;
+                candidate.classList.toggle("v-button--primary", selected);
+                candidate.classList.toggle("v-button--secondary", !selected);
+            });
+            frame.src = tab.dataset.pdfSrc;
+            panel.setAttribute("aria-labelledby", tab.id);
+            openLink.href = tab.dataset.pdfSrc;
+            if (moveFocus) tab.focus();
+        }
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener("click", () => selectTab(tab));
+            tab.addEventListener("keydown", event => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const nextIndex = event.key === "Home" ? 0
+                    : event.key === "End" ? tabs.length - 1
+                    : (index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                selectTab(tabs[nextIndex], true);
+            });
+        });
+    })();
+</script>

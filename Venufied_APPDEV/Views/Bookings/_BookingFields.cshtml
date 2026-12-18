@@ -1,0 +1,146 @@
+@model Booking
+
+<section class="card-app v-card v-card--static">
+    <header class="v-card__header"><h2 class="v-card__title">Section 1 · Requesting party</h2></header>
+    <div class="v-card__body v-stack v-form-grid">
+        <div class="v-field">
+            <label class="v-field__label" asp-for="RequestingPartyOrOrg">Requesting party or organization</label>
+            <input class="v-input" asp-for="RequestingPartyOrOrg" autocomplete="organization" required />
+            <span asp-validation-for="RequestingPartyOrOrg" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="PersonInCharge">Person in charge</label>
+            <input class="v-input" asp-for="PersonInCharge" autocomplete="name" required />
+            <span asp-validation-for="PersonInCharge" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="Position">Position</label>
+            <input class="v-input" asp-for="Position" required />
+            <span asp-validation-for="Position" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="ContactNumber">Contact number</label>
+            <input class="v-input" asp-for="ContactNumber" type="tel" autocomplete="tel" required />
+            <span asp-validation-for="ContactNumber" class="v-field__message"></span>
+        </div>
+    </div>
+</section>
+
+<section class="card-app v-card v-card--static">
+    <header class="v-card__header"><h2 class="v-card__title">Section 2 · Activity and schedule</h2></header>
+    <div class="v-card__body v-stack v-form-grid">
+        <div class="v-field">
+            <label class="v-field__label" asp-for="EventTitle">Activity title</label>
+            <input class="v-input" asp-for="EventTitle" required />
+            <span asp-validation-for="EventTitle" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="NatureOfActivity">Nature of activity</label>
+            <select class="v-select" asp-for="NatureOfActivity" required>
+                <option value="">Select an activity</option>
+                <option value="1">Administrative office</option>
+                <option value="2">Subject or academic program requirement</option>
+                <option value="3">Student organization, non-academic</option>
+                <option value="4">Research or extension activity</option>
+            </select>
+            <span asp-validation-for="NatureOfActivity" class="v-field__message"></span>
+        </div>
+        <div class="v-field v-form-grid__wide">
+            <label class="v-field__label" asp-for="Purpose">Purpose</label>
+            <textarea class="v-textarea" asp-for="Purpose" rows="4" required></textarea>
+            <span asp-validation-for="Purpose" class="v-field__message"></span>
+        </div>
+        <div class="v-field v-form-grid__wide">
+            <label class="v-field__label" asp-for="VenueId">Venue</label>
+            <select class="v-select" asp-for="VenueId" asp-items="ViewBag.VenueId" required>
+                <option value="">Select a rentable venue</option>
+            </select>
+            <span asp-validation-for="VenueId" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="StartDateTime">Start date and time</label>
+            <input class="v-input" asp-for="StartDateTime" type="datetime-local" required />
+            <span asp-validation-for="StartDateTime" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="EndDateTime">End date and time</label>
+            <input class="v-input" asp-for="EndDateTime" type="datetime-local" required />
+            <span asp-validation-for="EndDateTime" class="v-field__message"></span>
+        </div>
+        <p class="v-field__helper v-form-grid__wide">Rental includes an initial four-hour block and up to three extension hours, for a maximum of seven hours.</p>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="ExpectedAttendees">Expected attendees</label>
+            <input class="v-input" asp-for="ExpectedAttendees" type="number" min="1" max="50000" required />
+            <span asp-validation-for="ExpectedAttendees" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="EndorserOrAdviserName">Endorser (office director, department chairperson, or organization adviser)</label>
+            <input class="v-input" asp-for="EndorserOrAdviserName" maxlength="150" />
+            <span asp-validation-for="EndorserOrAdviserName" class="v-field__message"></span>
+        </div>
+        <div class="v-field v-form-grid__wide">
+            <label class="v-field__label" asp-for="SecondaryEndorserName">Second endorser (college dean or OSS director; required for academic and student organization activities)</label>
+            <input class="v-input" asp-for="SecondaryEndorserName" maxlength="150" />
+            <span asp-validation-for="SecondaryEndorserName" class="v-field__message"></span>
+        </div>
+        <div class="v-field v-form-grid__wide">
+            <label class="v-field__label" asp-for="ApproverName">Approver (concerned Vice President)</label>
+            <input class="v-input" asp-for="ApproverName" maxlength="150" />
+            <span asp-validation-for="ApproverName" class="v-field__message"></span>
+        </div>
+    </div>
+</section>
+
+<section class="card-app v-card v-card--static">
+    <header class="v-card__header"><h2 class="v-card__title">Joint certification signatories</h2></header>
+    <div class="v-card__body v-stack v-form-grid">
+        <p class="v-field__helper v-form-grid__wide">These names appear on page 2 of the FaMO form. Any field left blank is printed as N/A.</p>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="EventHeadOrganizerName">Event head organizer</label>
+            <input class="v-input" asp-for="EventHeadOrganizerName" maxlength="150" />
+            <span asp-validation-for="EventHeadOrganizerName" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="FacultyAdviserName">Faculty adviser or subject instructor</label>
+            <input class="v-input" asp-for="FacultyAdviserName" maxlength="150" />
+            <span asp-validation-for="FacultyAdviserName" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="DepartmentChairpersonName">Department chairperson</label>
+            <input class="v-input" asp-for="DepartmentChairpersonName" maxlength="150" />
+            <span asp-validation-for="DepartmentChairpersonName" class="v-field__message"></span>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" asp-for="CollegeDeanName">College dean</label>
+            <input class="v-input" asp-for="CollegeDeanName" maxlength="150" />
+            <span asp-validation-for="CollegeDeanName" class="v-field__message"></span>
+        </div>
+    </div>
+</section>
+
+<section class="card-app v-card v-card--static">
+    <header class="v-card__header"><h2 class="v-card__title">Electrical equipment <span class="v-card__eyebrow">Optional</span></h2></header>
+    <div class="v-card__body v-stack">
+        <p class="v-field__helper">List equipment that will be plugged in. FAMO uses this information to assess the energy fee.</p>
+        <div class="v-equipment-list v-stack" data-equipment-list>
+            @foreach (var item in Model?.EquipmentItems ?? new List<BookingEquipment>())
+            {
+                <div class="v-equipment-row" data-equipment-item>
+                    <label class="v-field"><span class="v-field__label">Item</span><input class="v-input" name="equipNames" type="text" maxlength="120" value="@item.ItemName" required /></label>
+                    <label class="v-field"><span class="v-field__label">Watts</span><input class="v-input" name="equipWattages" type="number" min="1" max="100000" value="@item.Wattage" required /></label>
+                    <label class="v-field"><span class="v-field__label">Hours used</span><input class="v-input" name="equipHours" type="number" min="0.5" max="24" step="0.5" value="@item.HoursUsed.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" required /></label>
+                    <button class="v-button v-button--ghost" type="button" data-remove-equipment aria-label="Remove this equipment item">Remove</button>
+                </div>
+            }
+        </div>
+        <div class="v-actions"><button class="v-button v-button--secondary" type="button" data-add-equipment>Add equipment</button></div>
+        <template data-equipment-row>
+            <div class="v-equipment-row" data-equipment-item>
+                <label class="v-field"><span class="v-field__label">Item</span><input class="v-input" name="equipNames" type="text" maxlength="120" required /></label>
+                <label class="v-field"><span class="v-field__label">Watts</span><input class="v-input" name="equipWattages" type="number" min="1" max="100000" required /></label>
+                <label class="v-field"><span class="v-field__label">Hours used</span><input class="v-input" name="equipHours" type="number" min="0.5" max="24" step="0.5" required /></label>
+                <button class="v-button v-button--ghost" type="button" data-remove-equipment aria-label="Remove this equipment item">Remove</button>
+            </div>
+        </template>
+    </div>
+</section>
