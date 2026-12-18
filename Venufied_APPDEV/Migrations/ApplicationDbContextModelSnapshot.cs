@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261215080545_AddNotificationsTable";
+    public override string LastMigrationId => "20261217153818_AddOfficialReceiptFields";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -35,8 +35,23 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("ApprovedEventRequestPdfPath")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ApproverName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
                 b.Property<decimal?>("AssessedEnergyFee")
                     .HasColumnType("decimal(10,2)");
+
+                b.Property<decimal?>("AssessedVenueRentalFee")
+                    .HasColumnType("decimal(10,2)");
+
+                b.Property<string>("CollegeDeanName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<string>("ContactNumber")
                     .IsRequired()
@@ -45,6 +60,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedAtUtc")
                     .HasColumnType("datetime2");
+
+                b.Property<string>("DepartmentChairpersonName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<DateTime>("EndDateTime")
                     .HasColumnType("datetime2");
@@ -60,6 +79,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<decimal>("EstimatedVenueRentalFee")
                     .HasColumnType("decimal(10,2)");
 
+                b.Property<string>("EventHeadOrganizerName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
                 b.Property<string>("EventTitle")
                     .IsRequired()
                     .HasMaxLength(150)
@@ -67,6 +90,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("ExpectedAttendees")
                     .HasColumnType("int");
+
+                b.Property<string>("FacultyAdviserName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
 
                 b.Property<string>("FamoRemarks")
                     .HasMaxLength(500)
@@ -90,6 +117,13 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("NatureOfActivity")
                     .HasColumnType("int");
 
+                b.Property<DateTime?>("OfficialReceiptDate")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("OfficialReceiptNumber")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
                 b.Property<string>("PersonInCharge")
                     .IsRequired()
                     .HasMaxLength(150)
@@ -107,6 +141,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("RequestingPartyOrOrg")
                     .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("SecondaryEndorserName")
                     .HasMaxLength(150)
                     .HasColumnType("nvarchar(150)");
 
@@ -132,6 +170,35 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("VenueId");
 
                 b.ToTable("Bookings");
+            });
+
+        modelBuilder.Entity("Venufied_APPDEV.Models.BookingEquipment", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("BookingId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("HoursUsed")
+                    .HasColumnType("decimal(5,2)");
+
+                b.Property<string>("ItemName")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("nvarchar(120)");
+
+                b.Property<int>("Wattage")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("BookingId");
+
+                b.ToTable("BookingEquipments");
             });
 
         modelBuilder.Entity("Venufied_APPDEV.Models.CalendarEvent", b =>
@@ -356,6 +423,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Venue");
             });
 
+        modelBuilder.Entity("Venufied_APPDEV.Models.BookingEquipment", b =>
+            {
+                b.HasOne("Venufied_APPDEV.Models.Booking", "Booking")
+                    .WithMany("EquipmentItems")
+                    .HasForeignKey("BookingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Booking");
+            });
+
         modelBuilder.Entity("Venufied_APPDEV.Models.CalendarEvent", b =>
             {
                 b.HasOne("Venufied_APPDEV.Models.Venue", "Venue")
@@ -375,6 +453,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("UserAccount");
+            });
+
+        modelBuilder.Entity("Venufied_APPDEV.Models.Booking", b =>
+            {
+                b.Navigation("EquipmentItems");
             });
 
         modelBuilder.Entity("Venufied_APPDEV.Models.UserAccount", b =>

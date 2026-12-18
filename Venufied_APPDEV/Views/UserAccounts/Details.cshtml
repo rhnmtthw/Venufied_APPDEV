@@ -1,0 +1,18 @@
+@model UserAccount
+@{
+    ViewData["Title"] = Model.FullName;
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.FullName, ["Eyebrow"] = "User account" }' />
+<section class="card-app v-card v-card--static">
+    <div class="v-card__body v-stack">
+        <dl class="v-facts">
+            <div><dt>Email address</dt><dd>@Model.Email</dd></div>
+            <div><dt>PUP ID number</dt><dd>@Model.IdNumber</dd></div>
+            <div><dt>Role</dt><dd>@(Model.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : Model.Role.ToString())</dd></div>
+            <div><dt>Email verified</dt><dd>@(Model.IsEmailVerified ? "Yes" : "No")</dd></div>
+            <div><dt>Organization or position</dt><dd>@(Model.OrgOrPosition ?? "Not provided")</dd></div>
+            <div><dt>Department or office</dt><dd>@(Model.DepartmentOrOffice ?? "Not provided")</dd></div>
+        </dl>
+        <div><a class="v-button v-button--secondary" asp-action="Index">Back to accounts</a></div>
+    </div>
+</section>

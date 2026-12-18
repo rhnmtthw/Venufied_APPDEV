@@ -87,13 +87,32 @@ namespace Venufied_APPDEV.Services
             DateTime endDateTime,
             string status,
             decimal? finalTotalFee,
-            string? famoRemarks)
+            string? famoRemarks,
+            string? recommendationsSummary = null)
         {
-            bool isApproved = status.Equals("Approved", StringComparison.OrdinalIgnoreCase);
-            string badgeColor = isApproved ? "#198754" : "#dc3545";
+            // Green = good news, red = rejected, amber = still in progress
+            string badgeColor = status switch
+            {
+                "Confirmed" or "Paid" => "#198754",
+                "Rejected" => "#dc3545",
+                _ => "#b45309"
+            };
+
+            string nextStep = status switch
+            {
+                "Returned" => "Please read the remarks below, then upload both signed PDFs again.",
+                "Assessed" when finalTotalFee > 0 => "Please pay the amount below, then enter your Official Receipt number and date on the booking page.",
+                "Assessed" => "No payment is needed. Please wait for FAMO's final confirmation.",
+                "Paid" => "Your payment was verified. Please wait for FAMO's final confirmation.",
+                "Confirmed" => "Your booking is final and the venue is reserved for you.",
+                _ => string.Empty
+            };
+
+            string nextStepRow = nextStep.Length > 0 ? $"<p>{nextStep}</p>" : string.Empty;
+
             string schedule = $"{startDateTime:MMM dd, yyyy hh:mm tt} - {endDateTime:hh:mm tt}";
 
-            string feeRow = isApproved && finalTotalFee.HasValue
+            string feeRow = finalTotalFee.HasValue
                 ? $"<p><strong>Final Total Fee:</strong> &#8369;{finalTotalFee.Value:N2}</p>"
                 : string.Empty;
 
@@ -105,6 +124,15 @@ namespace Venufied_APPDEV.Services
                   </div>
                   """
                 : string.Empty;
+
+            string recommendationsBlock = string.IsNullOrWhiteSpace(recommendationsSummary)
+                ? string.Empty
+                : $"""
+                  <div style="background: #f8f9fa; border-left: 4px solid #0d6efd; padding: 10px 14px; margin: 14px 0;">
+                      <strong>Suggested Alternatives:</strong><br />
+                      {WebUtility.HtmlEncode(recommendationsSummary)}
+                  </div>
+                  """;
 
             string subject = $"Venufied Booking {status}: {eventTitle}";
             string body = $"""
@@ -121,8 +149,10 @@ namespace Venufied_APPDEV.Services
                     <p><strong>Event:</strong> {WebUtility.HtmlEncode(eventTitle)}</p>
                     <p><strong>Venue:</strong> {WebUtility.HtmlEncode(venueName)}</p>
                     <p><strong>Schedule:</strong> {schedule}</p>
+                    {nextStepRow}
                     {feeRow}
                     {remarksBlock}
+                    {recommendationsBlock}
                     <p style="font-size: 12px; color: #666; margin-top: 20px;">
                         Log in to Venufied to view your full booking details.
                     </p>

@@ -1,0 +1,40 @@
+@model IEnumerable<UserAccount>
+@{
+    ViewData["Title"] = "User accounts";
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "User accounts", ["Description"] = "Find an account by name, email address, or PUP ID number." }' />
+<section class="card-app v-card v-card--static">
+    <div class="v-card__body">
+        <form asp-action="Index" method="get" class="v-actions">
+            <div class="v-field">
+                <label class="v-field__label" for="searchTerm">Search accounts</label>
+                <input class="v-input" id="searchTerm" name="searchTerm" type="search" value="@ViewData["SearchTerm"]" />
+            </div>
+            <button class="v-button v-button--primary" type="submit">Search</button>
+        </form>
+        @if (!Model.Any())
+        {
+            <p role="status">No accounts match your search. Try a different name, email, or ID number.</p>
+        }
+        else
+        {
+            <div class="table-responsive" tabindex="0" role="region" aria-label="User accounts">
+                <table class="v-table">
+                    <caption>Matching user accounts</caption>
+                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Email verified</th></tr></thead>
+                    <tbody>
+                        @foreach (var account in Model)
+                        {
+                            <tr>
+                                <th scope="row" data-label="Name"><a asp-action="Details" asp-route-id="@account.Id">@account.FullName</a></th>
+                                <td data-label="Email">@account.Email</td>
+                                <td data-label="Role"><span class="v-status v-status--neutral">@(account.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : account.Role.ToString())</span></td>
+                                <td data-label="Email verified">@(account.IsEmailVerified ? "Yes" : "No")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

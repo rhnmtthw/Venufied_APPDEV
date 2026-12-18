@@ -1,0 +1,48 @@
+@model IEnumerable<Venue>
+@{
+    ViewData["Title"] = "Browse venues";
+    var venues = Model.ToList();
+    var categories = venues.Select(venue => venue.Category).Distinct().OrderBy(category => category);
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Browse venues", ["Description"] = "Find a PUP venue by location, capacity, or amenities." }' />
+@if (User.IsInRole("Admin"))
+{
+    <p><a class="v-button v-button--primary" asp-action="Create">Add a venue</a></p>
+}
+<section class="v-stack" aria-label="Venue directory" data-venue-directory>
+    <div class="card-app v-filters" data-directory-controls hidden>
+        <div class="v-field">
+            <label class="v-field__label" for="venue-search">Search venues</label>
+            <input class="v-input" id="venue-search" type="search" />
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" for="venue-category">Category</label>
+            <select class="v-select" id="venue-category">
+                <option value="">All categories</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category">@category</option>
+                }
+            </select>
+        </div>
+        <div class="v-field">
+            <label class="v-field__label" for="venue-capacity">Minimum capacity</label>
+            <input class="v-input" id="venue-capacity" type="number" min="1" inputmode="numeric" />
+        </div>
+        <button class="v-button v-button--secondary" type="button" data-directory-clear>Clear filters</button>
+    </div>
+    <p role="status" data-directory-count>@venues.Count venues</p>
+    <div class="v-directory-grid">
+        @foreach (var venue in venues)
+        {
+            <partial name="_VenufiedVenueCard" model="venue" />
+        }
+    </div>
+    <div data-directory-empty hidden="@(venues.Count != 0)">
+        <partial name="_VenufiedEmptyState" view-data='new ViewDataDictionary(ViewData) { ["Title"] = "No venues found", ["Message"] = "Clear a filter or try another search.", ["Icon"] = "building" }' />
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/venues.js" asp-append-version="true" defer></script>
+}

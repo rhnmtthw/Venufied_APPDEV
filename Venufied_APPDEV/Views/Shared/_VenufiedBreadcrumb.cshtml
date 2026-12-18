@@ -1,0 +1,25 @@
+@model IEnumerable<KeyValuePair<string, string>>
+@{
+    var breadcrumbs = Model?.ToList() ?? new List<KeyValuePair<string, string>>();
+}
+@if (breadcrumbs.Count > 0)
+{
+    <nav aria-label="Breadcrumb">
+        <ol class="v-breadcrumbs">
+            @for (var index = 0; index < breadcrumbs.Count; index++)
+            {
+                var breadcrumb = breadcrumbs[index];
+                <li>
+                    @if (index < breadcrumbs.Count - 1 && !string.IsNullOrWhiteSpace(breadcrumb.Value))
+                    {
+                        <a href="@breadcrumb.Value">@breadcrumb.Key</a>
+                    }
+                    else
+                    {
+                        <span aria-current="page">@breadcrumb.Key</span>
+                    }
+                </li>
+            }
+        </ol>
+    </nav>
+}

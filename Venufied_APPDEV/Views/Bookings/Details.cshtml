@@ -1,0 +1,22 @@
+@model Booking
+@{
+    ViewData["Title"] = Model.EventTitle;
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.EventTitle, ["Eyebrow"] = "Booking request" }' />
+<div class="v-stack"><section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Request summary</h2></header><div class="v-card__body v-stack">
+<partial name="_VenufiedStatusBadge" model='Model.Status.ToString()' />
+<dl class="v-facts"><div><dt>Venue</dt><dd>@Model.Venue?.Name</dd></div><div><dt>Requester</dt><dd>@Model.RequestingPartyOrOrg</dd></div><div><dt>Person in charge</dt><dd>@Model.PersonInCharge</dd></div><div><dt>Starts</dt><dd>@Model.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div><div><dt>Ends</dt><dd>@Model.EndDateTime.ToString("MMM d, yyyy · h:mm tt")</dd></div><div><dt>Attendees</dt><dd>@Model.ExpectedAttendees</dd></div></dl>
+<p>@Model.Purpose</p>
+@if (Model.HasScheduleConflictWarning) { <p class="v-alert v-alert--warning">Schedule conflict needs FAMO review.</p> }
+@if (Model.HasCapacityWarning) { <p class="v-alert v-alert--warning">The expected attendance exceeds the venue capacity.</p> }
+@if (!string.IsNullOrWhiteSpace(Model.EndorsementPdfPath)) { <p><a href="@Url.Content("~" + Model.EndorsementPdfPath)" target="_blank" rel="noopener noreferrer">View endorsement PDF</a></p> }
+</div></section>
+<section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">Fees and remarks</h2></header><div class="v-card__body"><dl class="v-facts"><div><dt>Estimated rental fee</dt><dd>₱@Model.EstimatedVenueRentalFee.ToString("N2") @(Model.IsVenueRentalWaived ? "(waived)" : "")</dd></div><div><dt>Assessed energy fee</dt><dd>@(Model.AssessedEnergyFee.HasValue ? $"₱{Model.AssessedEnergyFee:N2}" : "Awaiting assessment") @(Model.IsEnergyFeeWaived ? "(waived)" : "")</dd></div><div><dt>Final total</dt><dd>@(Model.Status == BookingStatus.Pending ? "Awaiting assessment" : Model.FinalTotalFee.HasValue ? $"₱{Model.FinalTotalFee:N2}" : "Not assessed")</dd></div></dl><h3>FAMO remarks</h3><p>@(Model.FamoRemarks ?? "No remarks yet.")</p></div></section>
+@if (User.IsInRole("Admin") && Model.Status == BookingStatus.Pending) {
+<section class="card-app v-card v-card--static"><header class="v-card__header"><h2 class="v-card__title">FAMO review</h2></header><div class="v-card__body v-stack">
+<form asp-action="Approve" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Approve this booking request?"><div class="v-field"><label for="assessedEnergyFee">Assessed energy fee (PHP)</label><input class="v-input" id="assessedEnergyFee" name="assessedEnergyFee" type="number" min="0" step="0.01" /></div><label><input type="checkbox" name="waiveVenueRental" value="true" /> Waive venue rental</label><label><input type="checkbox" name="waiveEnergyFee" value="true" /> Waive energy fee</label><div class="v-field"><label for="approveRemarks">Remarks (optional)</label><textarea class="v-textarea" id="approveRemarks" name="famoRemarks" maxlength="500"></textarea></div><button class="v-button v-button--primary" type="submit">Approve request</button></form>
+<form asp-action="Reject" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-stack" data-confirm="Reject this booking request?"><div class="v-field"><label for="rejectRemarks">Reason for rejection</label><textarea class="v-textarea" id="rejectRemarks" name="famoRemarks" maxlength="500" required></textarea></div><button class="v-button v-button--danger" type="submit">Reject request</button></form>
+</div></section>
+}
+<div class="v-actions"><a class="v-button v-button--secondary" asp-action="Index">Back to bookings</a>
+@if (Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Confirmed) { <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Cancel this booking? Cancellation requires at least 48 hours before the start time."><button class="v-button v-button--danger" type="submit">Cancel booking</button></form> }</div></div>

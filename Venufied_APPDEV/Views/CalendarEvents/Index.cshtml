@@ -1,0 +1,80 @@
+@model IEnumerable<CalendarEvent>
+@{
+    ViewData["Title"] = "Campus calendar";
+    ViewData["PageWidth"] = "wide";
+    var admin = User.IsInRole("Admin");
+    var events = admin ? Model : Model.Where(item => item.EndDateTime >= DateTime.Today).Take(12);
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Campus calendar", ["Description"] = "Check approved bookings, holidays, and university events before choosing a schedule." }' />
+@if (admin)
+{
+    <p><a class="v-button v-button--primary" asp-action="Create">Add calendar event</a></p>
+}
+<div class="v-stack" data-campus-calendar data-events-url="@Url.Action("GetUnifiedCalendarEvents")" data-venues-url="@Url.Action("Index", "Venues")">
+    <section class="card-app v-card v-card--static" aria-label="Interactive campus calendar">
+        <div class="v-card__body v-stack">
+            <div class="v-calendar-controls">
+                <div class="v-field">
+                    <label class="v-field__label" for="calendar-venue">Filter by venue</label>
+                    <select class="v-select" id="calendar-venue" aria-describedby="calendar-filter-status" disabled>
+                        <option value="">All venues</option>
+                    </select>
+                    <span class="v-field__helper" id="calendar-filter-status" role="status"></span>
+                </div>
+                <partial name="_VenufiedCalendarLegend" />
+            </div>
+            <p role="status" data-calendar-status hidden></p>
+            <button class="v-button v-button--secondary" type="button" data-calendar-retry hidden>Reload events</button>
+            <div data-calendar-grid></div>
+            <noscript><p>Enable JavaScript to see approved bookings and filter the calendar. The university event list is available below.</p></noscript>
+        </div>
+    </section>
+    <details class="v-disclosure" data-calendar-list open>
+        <summary>@(admin ? "Manage university events and holidays" : "Upcoming university events and holidays")</summary>
+        @if (events.Any())
+        {
+            <div class="table-responsive" tabindex="0" role="region" aria-label="University events and holidays">
+                <table class="v-table">
+                    <caption>University events and holidays</caption>
+                    <thead><tr><th scope="col">Event</th><th scope="col">Date and time</th><th scope="col">Venue</th>@if (admin) { <th scope="col">Actions</th> }</tr></thead>
+                    <tbody>
+                    @foreach (var item in events)
+                    {
+                        <tr>
+                            <th scope="row"><a asp-action="Details" asp-route-id="@item.Id">@item.Title</a></th>
+                            <td>@item.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</td>
+                            <td>@(item.Venue?.Name ?? "All venues")</td>
+                            @if (admin)
+                            {
+                                <td><a asp-action="Edit" asp-route-id="@item.Id">Edit</a> · <a asp-action="Delete" asp-route-id="@item.Id">Delete</a></td>
+                            }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p>No university events or holidays are listed.</p>
+        }
+    </details>
+    <dialog class="v-confirm" data-calendar-dialog aria-labelledby="calendar-event-title">
+        <form method="dialog">
+            <p class="v-venue-label" data-event-category></p>
+            <h2 id="calendar-event-title" data-event-title></h2>
+            <dl class="v-facts">
+                <div><dt>Venue</dt><dd data-event-venue></dd></div>
+                <div><dt>Starts</dt><dd data-event-start></dd></div>
+                <div><dt>Ends</dt><dd data-event-end></dd></div>
+            </dl>
+            <p data-event-description></p>
+            <button class="v-button v-button--secondary" autofocus>Close</button>
+        </form>
+    </dialog>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@@6.1.19/index.global.min.js" defer crossorigin="anonymous"></script>
+    <script src="~/js/calendar.js" asp-append-version="true" defer></script>
+}

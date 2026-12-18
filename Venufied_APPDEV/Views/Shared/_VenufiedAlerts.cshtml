@@ -1,0 +1,24 @@
+@{
+    var alerts = new[]
+    {
+        new { Key = "SuccessMessage", Type = "success", Label = "Success", Icon = "check", Role = "status" },
+        new { Key = "InfoMessage", Type = "info", Label = "Information", Icon = "info", Role = "status" },
+        new { Key = "WarningMessage", Type = "warning", Label = "Warning", Icon = "alert", Role = "alert" },
+        new { Key = "ErrorMessage", Type = "error", Label = "Error", Icon = "alert-circle", Role = "alert" }
+    };
+}
+@foreach (var alert in alerts)
+{
+    var message = TempData[alert.Key] as string;
+    if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="v-alert v-alert--@alert.Type" role="@alert.Role" data-v-alert>
+            <span class="v-alert__icon" aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", alert.Icon)</span>
+            <div class="v-alert__content">
+                <strong>@alert.Label:</strong>
+                <span>@message</span>
+            </div>
+            <button class="v-alert__dismiss" type="button" aria-label="Dismiss" data-dismiss-alert><span aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", "x")</span></button>
+        </div>
+    }
+}

@@ -1,0 +1,25 @@
+@{
+    var eyebrow = ViewData["Eyebrow"]?.ToString();
+    var title = ViewData["TitleText"]?.ToString() ?? "Page";
+    var description = ViewData["Description"]?.ToString();
+    var breadcrumbs = ViewData["Breadcrumbs"] as IEnumerable<KeyValuePair<string, string>>;
+    var actions = ViewData["Actions"] as Microsoft.AspNetCore.Html.IHtmlContent;
+}
+<header class="v-page-header" data-reveal>
+    <div class="v-page-header__content">
+        @await Html.PartialAsync("_VenufiedBreadcrumb", breadcrumbs)
+        @if (!string.IsNullOrWhiteSpace(eyebrow))
+        {
+            <p class="v-page-header__eyebrow">@eyebrow</p>
+        }
+        <h1 class="v-page-header__title">@title</h1>
+        @if (!string.IsNullOrWhiteSpace(description))
+        {
+            <p class="v-page-header__description">@description</p>
+        }
+    </div>
+    @if (actions is not null)
+    {
+        <div class="v-page-header__actions">@actions</div>
+    }
+</header>

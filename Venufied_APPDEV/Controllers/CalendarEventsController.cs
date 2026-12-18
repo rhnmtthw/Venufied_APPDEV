@@ -79,7 +79,7 @@ namespace Venufied_APPDEV.Controllers
 
             var bookingsQuery = _context.Bookings
                 .Include(b => b.Venue)
-                .Where(b => b.Status == BookingStatus.Approved)
+                .Where(b => b.Status == BookingStatus.Confirmed)
                 .AsQueryable();
 
             if (start.HasValue)

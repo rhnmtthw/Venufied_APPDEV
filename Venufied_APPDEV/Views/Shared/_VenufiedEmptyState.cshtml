@@ -1,0 +1,17 @@
+@{
+    var title = ViewData["Title"]?.ToString() ?? "Nothing to show yet";
+    var message = ViewData["Message"]?.ToString() ?? "Items will appear here when they are available.";
+    var icon = ViewData["Icon"]?.ToString() ?? "info";
+    var buttonText = ViewData["ButtonText"]?.ToString();
+    var controller = ViewData["Controller"]?.ToString();
+    var action = ViewData["Action"]?.ToString();
+}
+<section class="card-app v-empty-card" data-reveal aria-labelledby="@(ViewData["TitleId"] ?? "venufied-empty-state-title")">
+    <span class="v-empty-card__icon" aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", icon)</span>
+    <h3 class="v-empty-card__title" id="@(ViewData["TitleId"] ?? "venufied-empty-state-title")">@title</h3>
+    <p class="v-empty-card__text">@message</p>
+    @if (!string.IsNullOrWhiteSpace(buttonText) && !string.IsNullOrWhiteSpace(controller) && !string.IsNullOrWhiteSpace(action))
+    {
+        <a class="v-button v-button--primary" asp-controller="@controller" asp-action="@action">@buttonText</a>
+    }
+</section>

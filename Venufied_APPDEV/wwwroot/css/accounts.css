@@ -1,0 +1,14 @@
+.v-auth-live { max-width: 40rem; margin-inline: auto; }
+.v-auth-live .v-card__body { line-height: 1.55; }
+.v-form-group { display: grid; gap: var(--v-space-3); min-width: 0; padding: 0; border: 0; }
+.v-form-group legend { float: none; width: auto; font-weight: 600; font-size: 1.2rem; margin-bottom: var(--v-space-2); }
+.v-control-action { display: flex; gap: var(--v-space-2); }
+.v-control-action .v-input { min-width: 0; }
+.v-disclosure { padding: var(--v-space-3); background: var(--v-surface-warm); border-radius: var(--v-radius-small); }
+.v-disclosure[open] summary { margin-bottom: var(--v-space-3); }
+.v-form-note { margin-top: var(--v-space-3); }
+.v-form-note a { margin-inline-start: var(--v-space-2); }
+.v-otp-live { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: var(--v-space-2); max-width: 26rem; }
+.v-otp-live .v-input { padding-inline: 0; text-align: center; font-size: 1.25rem; }
+.v-facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: var(--v-space-3); }
+.v-facts dd { margin: 0; overflow-wrap: anywhere; }
