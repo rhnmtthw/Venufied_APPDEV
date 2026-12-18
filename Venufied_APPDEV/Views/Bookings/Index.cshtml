@@ -1,86 +1,26 @@
-@using Venufied_APPDEV.Services
 @model IEnumerable<Booking>
 @{
     ViewData["Title"] = User.IsInRole("Admin") ? "Booking requests" : "My bookings";
-    bool isAdmin = User.IsInRole("Admin");
-    var selectedVenueId = ViewData["SelectedVenueId"] as int?;
-    var selectedQueue = ViewData["SelectedQueue"] as BookingQueue?;
-    var stageOrder = ViewBag.StageOrder as IReadOnlyList<BookingStatus> ?? Enum.GetValues<BookingStatus>();
-    var stageLabels = ViewBag.StageLabels as Dictionary<BookingStatus, string> ?? new Dictionary<BookingStatus, string>();
-    var conflictGroups = ViewBag.ConflictGroups as List<BookingConflictGroup> ?? new List<BookingConflictGroup>();
-    string StageLabel(BookingStatus s) => stageLabels.TryGetValue(s, out var label) ? label : s.ToString();
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = ViewData["Title"], ["Description"] = "Track requests and their FAMO review status." }' />
-<p><a class="v-button v-button--primary" asp-action="Create">Request a venue</a>@if (isAdmin) { <text> <a asp-controller="Dashboard" asp-action="Index">Back to dashboard</a></text> }</p>
+<p><a class="v-button v-button--primary" asp-action="Create">Request a venue</a></p>
 <section class="card-app v-card v-card--static"><div class="v-card__body v-stack" data-booking-directory>
-@if (isAdmin) {
+@if (User.IsInRole("Admin")) {
 <div class="v-filters" aria-label="Booking overview">
-    <p><strong>@ViewBag.PendingCount</strong> in progress</p>
-    <p><strong>@ViewBag.ApprovedCount</strong> confirmed</p>
+    <p><strong>@ViewBag.PendingCount</strong> pending</p>
+    <p><strong>@ViewBag.ApprovedCount</strong> approved</p>
     <p><strong>@ViewBag.FlaggedWarningsCount</strong> with warnings</p>
     <p><strong>@ViewBag.RentableVenuesCount</strong> rentable venues</p>
 </div>
 }
 <form class="v-filters" method="get" asp-action="Index">
     <div class="v-field"><label class="v-field__label" for="booking-search">Search bookings</label><input class="v-input" id="booking-search" name="searchTerm" type="search" value="@ViewData["SearchTerm"]" /></div>
-    <div class="v-field"><label class="v-field__label" for="booking-status">Status</label><select class="v-select" id="booking-status" name="status"><option value="">All statuses</option>@foreach (var status in Enum.GetValues<BookingStatus>()) { <option value="@status" selected="@(ViewData["SelectedStatus"]?.ToString() == status.ToString())">@StageLabel(status)</option> }</select></div>
-    <div class="v-field"><label class="v-field__label" for="booking-venue">Venue</label><select class="v-select" id="booking-venue" name="venueId" asp-items="ViewBag.VenueOptions"><option value="">All venues</option></select></div>
-    @if (selectedQueue.HasValue) { <input type="hidden" name="queue" value="@selectedQueue" /> }
+    <div class="v-field"><label class="v-field__label" for="booking-status">Status</label><select class="v-select" id="booking-status" name="status"><option value="">All statuses</option>@foreach (var status in Enum.GetValues<BookingStatus>()) { <option value="@status" selected="@(ViewData["SelectedStatus"]?.ToString() == status.ToString())">@status</option> }</select></div>
     <div><button class="v-button v-button--primary" type="submit">Apply filters</button> <a asp-action="Index">Clear</a></div>
 </form>
-
-@if (selectedQueue.HasValue) {
-<p role="status">Showing: <strong>@ViewData["QueueLabel"]</strong>@if (ViewBag.SelectedVenueName != null) { <text> at <strong>@ViewBag.SelectedVenueName</strong></text> } · <a asp-action="Index" asp-route-venueId="@selectedVenueId">Remove this filter</a></p>
+<div class="table-responsive" tabindex="0" role="region" aria-label="Booking requests"><table class="v-table"><caption>Booking requests</caption><thead><tr><th scope="col">Activity</th><th scope="col">Venue</th><th scope="col">Schedule</th>@if (User.IsInRole("Admin")) { <th scope="col">Requester</th> }<th scope="col">Status</th></tr></thead><tbody>
+@foreach (var booking in Model) {
+<tr class="card-app" data-booking-entry data-status="@booking.Status"><th scope="row" data-label="Activity"><a asp-action="Details" asp-route-id="@booking.Id">@booking.EventTitle</a></th><td data-label="Venue">@booking.Venue?.Name</td><td data-label="Schedule">@booking.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</td>@if (User.IsInRole("Admin")) { <td data-label="Requester">@booking.UserAccount?.FullName</td> }<td data-label="Status"><partial name="_VenufiedStatusBadge" model='booking.Status.ToString()' /></td></tr>
 }
-
-@* Conflicts for the chosen venue (FAMO only). The system only labels who is first in line; FAMO decides *@
-@if (isAdmin && selectedVenueId.HasValue) {
-<section aria-label="Conflicts" class="v-stack">
-    <h2>Conflicts at @ViewBag.SelectedVenueName</h2>
-    @if (!conflictGroups.Any()) {
-        <p>No overlapping active requests at this venue.</p>
-    } else {
-        <p>These active requests overlap. "First in line" means most progressed, then earliest submitted. It is only a hint: FAMO decides which one to confirm.</p>
-        foreach (var group in conflictGroups) {
-        <div class="v-stack" style="border:1px solid #ccc;border-radius:8px;padding:0.75rem;">
-            <h3>@group.Start.ToString("MMM d, yyyy · h:mm tt") to @group.End.ToString(group.End.Date == group.Start.Date ? "h:mm tt" : "MMM d, h:mm tt") <small>(@group.Entries.Count requests)</small></h3>
-            <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
-            @foreach (var entry in group.Entries) {
-                var b = entry.Booking;
-                bool overCapacity = b.ExpectedAttendees > group.VenueCapacity;
-                <article style="flex:1 1 220px;border:1px solid @(entry.IsFirstInLine ? "#2e7d32" : "#ddd");border-radius:8px;padding:0.75rem;">
-                    @if (entry.IsFirstInLine) { <p><strong style="color:#2e7d32;">First in line</strong></p> }
-                    <p><a asp-action="Details" asp-route-id="@b.Id"><strong>@b.EventTitle</strong></a><br />@b.RequestingPartyOrOrg</p>
-                    <p>@b.StartDateTime.ToString("h:mm tt") to @b.EndDateTime.ToString("h:mm tt")</p>
-                    <p>Stage: <partial name="_VenufiedStatusBadge" model='b.Status.ToString()' /></p>
-                    <p>Submitted: @b.CreatedAtUtc.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</p>
-                    <p>Attendees: @b.ExpectedAttendees / @group.VenueCapacity capacity@if (overCapacity) { <strong> (over capacity)</strong> }</p>
-                    <p><a asp-action="Details" asp-route-id="@b.Id">Open booking</a></p>
-                </article>
-            }
-            </div>
-        </div>
-        }
-    }
-</section>
-}
-
-@* When a venue is chosen the list is grouped by stage (workflow order); otherwise one flat list *@
-@{
-    var sections = selectedVenueId.HasValue
-        ? stageOrder
-            .Select(stage => (Title: StageLabel(stage), Items: Model.Where(b => b.Status == stage).ToList()))
-            .Where(s => s.Items.Any())
-            .ToList()
-        : new List<(string Title, List<Booking> Items)> { ("Booking requests", Model.ToList()) };
-}
-@foreach (var group in sections) {
-if (selectedVenueId.HasValue) { <h2>@group.Title <small>(@group.Items.Count)</small></h2> }
-<div class="table-responsive" tabindex="0" role="region" aria-label="@group.Title"><table class="v-table"><caption>@group.Title</caption><thead><tr><th scope="col">Activity</th><th scope="col">Venue</th><th scope="col">Schedule</th>@if (isAdmin) { <th scope="col">Requester</th> }<th scope="col">Status</th></tr></thead><tbody>
-@foreach (var booking in group.Items) {
-<tr class="card-app" data-booking-entry data-status="@booking.Status"><th scope="row" data-label="Activity"><a asp-action="Details" asp-route-id="@booking.Id">@booking.EventTitle</a></th><td data-label="Venue">@booking.Venue?.Name</td><td data-label="Schedule">@booking.StartDateTime.ToString("MMM d, yyyy · h:mm tt")</td>@if (isAdmin) { <td data-label="Requester">@booking.UserAccount?.FullName</td> }<td data-label="Status"><partial name="_VenufiedStatusBadge" model='booking.Status.ToString()' /></td></tr>
-}
-</tbody></table></div>
-}
-<p data-booking-empty hidden="@Model.Any()">No bookings found. Browse venues to get started.</p></div></section>
+</tbody></table></div><p data-booking-empty hidden="@Model.Any()">No bookings found. Browse venues to get started.</p></div></section>
 @section Scripts { <script src="~/js/bookings.js" defer asp-append-version="true"></script> }
