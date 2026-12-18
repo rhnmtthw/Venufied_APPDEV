@@ -3,16 +3,16 @@
     var status = Model?.Trim() ?? "Unknown";
     var statusClass = status switch
     {
-        "Pending" or "Submitted" => "pending",
-        "Approved" or "Endorsed" or "Assessed" or "Paid" or "Confirmed" => "approved",
+        "Pending" or "Submitted" or "Endorsed" or "Assessed" => "pending",
+        "Paid" or "Confirmed" => "approved",
         "Rejected" => "rejected",
         "Cancelled" => "cancelled",
         _ => "neutral"
     };
     var statusIcon = status switch
     {
-        "Pending" or "Submitted" or "Assessed" => "clock",
-        "Approved" or "Endorsed" or "Paid" or "Confirmed" => "check",
+        "Pending" or "Submitted" or "Endorsed" or "Assessed" => "clock",
+        "Paid" or "Confirmed" => "check",
         "Rejected" => "x",
         "Cancelled" => "x",
         _ => "info"

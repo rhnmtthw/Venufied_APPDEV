@@ -1,13 +1,32 @@
 <div class="v-chat" data-chat data-chat-url="@Url.Action("Ask", "Chat")">
     <button class="v-chat__launcher" type="button" aria-label="Open chat assistant" data-chat-open>
-        <span aria-hidden="true">✦</span>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="7" width="16" height="13" rx="4" />
+            <path d="M12 3v4M9 13h.01M15 13h.01M9.5 17h5M7 7 5.5 5.5M17 7l1.5-1.5" />
+        </svg>
     </button>
     <dialog class="v-chat__dialog" aria-labelledby="chat-title" data-chat-dialog>
-        <header class="v-chat__header"><h2 id="chat-title">Venue assistant</h2><button type="button" aria-label="Close chat assistant" data-chat-close>×</button></header>
+        <header class="v-chat__header">
+            <div class="v-chat__brand">
+                <span class="v-chat__avatar" aria-hidden="true">
+                    <svg focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="7" width="16" height="13" rx="4" />
+                        <path d="M12 3v4M9 13h.01M15 13h.01M9.5 17h5M7 7 5.5 5.5M17 7l1.5-1.5" />
+                    </svg>
+                </span>
+                <h2 id="chat-title">Venue assistant</h2>
+            </div>
+            <button type="button" aria-label="Close chat assistant" data-chat-close>×</button>
+        </header>
         <div class="v-chat__messages" aria-live="polite" aria-relevant="additions" data-chat-messages>
             <p class="v-chat__bubble v-chat__bubble--bot">Ask about venues, capacity, amenities, or availability.</p>
+            <p class="v-chat__bubble v-chat__bubble--bot v-chat__typing" role="status" data-chat-typing hidden>
+                <span class="v-chat__typing-dot" aria-hidden="true"></span>
+                <span class="v-chat__typing-dot" aria-hidden="true"></span>
+                <span class="v-chat__typing-dot" aria-hidden="true"></span>
+                <span class="v-sr-only">Venue assistant is typing</span>
+            </p>
         </div>
-        <p class="v-chat__typing" role="status" data-chat-typing hidden>Assistant is typing…</p>
         <form class="v-chat__form" method="post" data-chat-form>
             @Html.AntiForgeryToken()
             <label class="v-sr-only" for="chat-message">Your message</label>

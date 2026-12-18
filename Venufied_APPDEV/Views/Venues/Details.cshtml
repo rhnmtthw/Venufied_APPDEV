@@ -2,6 +2,12 @@
 @{
     ViewData["Title"] = Model.Name;
     string Fee(decimal? amount) => amount.HasValue ? $"₱{amount.Value:N2}" : "Unavailable";
+    var venuePhotos = VenuePhotoCatalog.For(Model);
+    var tourUrl = VenueTourCatalog.For(Model);
+    var guidelineItems = System.Text.RegularExpressions.Regex.Split(Model.Guidelines ?? string.Empty, @"(?:\r?\n|;\s*|(?<=\.)\s+(?=[A-Z]))")
+        .Select(item => item.Trim())
+        .Where(item => item.Length > 0)
+        .ToList();
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.Name, ["Eyebrow"] = Model.Category, ["Description"] = Model.Location }' />
 <div class="venue-details">
@@ -16,7 +22,15 @@
                 </dl>
                 @if (!string.IsNullOrWhiteSpace(Model.Guidelines))
                 {
-                    <section class="venue-details__guidelines"><h3>Guidelines</h3><p>@Model.Guidelines</p></section>
+                    <section class="venue-details__guidelines" aria-labelledby="venue-guidelines-title">
+                        <h3 id="venue-guidelines-title">Guidelines</h3>
+                        <ul class="venue-details__guidelines-list">
+                            @foreach (var guideline in guidelineItems)
+                            {
+                                <li>@guideline</li>
+                            }
+                        </ul>
+                    </section>
                 }
             </div>
         </section>
@@ -50,17 +64,27 @@
         </div>
     </div>
     <div class="venue-details__booking-stack">
-        <div class="venue-details__image-placeholder" role="img" aria-label="Venue photo placeholder">
-            <span>Venue photo</span>
-        </div>
-        <details class="venue-details__tour">
-            <summary class="v-button v-button--secondary venue-details__tour-toggle">
-                <span>View 360° tour</span>
-            </summary>
-            <div class="venue-details__tour-frame" data-venue-tour-url="" role="region" aria-label="360-degree venue tour">
-                <span>360° venue tour will appear here</span>
+        @if (tourUrl is not null)
+        {
+            <div class="venue-details__tour-frame" role="region" aria-label="360-degree venue tour">
+                <iframe src="@tourUrl" title="360-degree view of @Model.Name" loading="eager" allow="accelerometer; gyroscope; fullscreen" allowfullscreen></iframe>
             </div>
-        </details>
+        }
+        @if (venuePhotos.Count > 0)
+        {
+            <div class="venue-details__photo-gallery" role="group" aria-label="Photos of @Model.Name">
+                @for (var i = 0; i < venuePhotos.Count; i++)
+                {
+                    var photoAlt = $"{Model.Name}, photo {i + 1}";
+                    <figure>
+                        <button class="venue-details__photo-open" type="button" data-photo-viewer-trigger aria-label="View @photoAlt full screen">
+                            <img src="@venuePhotos[i]" asp-append-version="true" alt="@photoAlt" loading="lazy" decoding="async" />
+                        </button>
+                    </figure>
+                }
+            </div>
+            <partial name="_VenuePhotoViewer" />
+        }
         <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
         <div class="v-card__body">
             <h2 id="venue-booking-title">Book this venue</h2>
