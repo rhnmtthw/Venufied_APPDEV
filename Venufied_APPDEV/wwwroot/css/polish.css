@@ -583,6 +583,12 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-calendar-controls .v-field { gap: .5rem; }
 .v-calendar-controls .v-select { min-height: 3.25rem; padding: .8rem 2.75rem .8rem 1rem; }
 
+/* Venue directory filters */
+.v-filters[data-directory-controls] { gap: clamp(.75rem, 2vw, 1rem); padding: clamp(1rem, 3vw, 1.25rem); }
+.v-filters[data-directory-controls] .v-field { gap: .4rem; }
+.v-filters[data-directory-controls] .v-field__label { line-height: 1.35; }
+.v-filters[data-directory-controls] .v-select { box-sizing: border-box; min-width: 0; min-height: 3.25rem; padding: .8rem 2.75rem .8rem 1rem; }
+
 /* One-time confirmation shown after a booking is created. */
 .booking-success {
   display: flex;
