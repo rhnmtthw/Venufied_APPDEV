@@ -1,0 +1,25 @@
+@model UserAccount
+@{
+    ViewData["Title"] = "Delete user account";
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Delete user account", ["Eyebrow"] = "Account administration", ["Description"] = "Review the account details before deleting this record." }' />
+<section class="card-app card-app--quiet v-card v-card--static">
+    <div class="v-card__body v-stack">
+        <div class="v-alert v-alert--warning" role="alert">
+            <span>This action cannot be undone. This account can only be deleted here when it has no venue bookings. Use the separate booking removal option only when you intend to remove those records too.</span>
+        </div>
+        <dl class="v-facts">
+            <div><dt>Name</dt><dd>@Model.FullName</dd></div>
+            <div><dt>Email address</dt><dd>@Model.Email</dd></div>
+            <div><dt>PUP ID number</dt><dd>@Model.IdNumber</dd></div>
+            <div><dt>Role</dt><dd>@(Model.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : Model.Role.ToString())</dd></div>
+        </dl>
+        <div class="v-actions">
+            <form asp-action="Delete" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Delete the account for @Model.FullName?">
+                <button class="v-button v-button--danger" type="submit">Delete account</button>
+            </form>
+            <a class="v-button v-button--secondary" asp-action="Details" asp-route-id="@Model.Id">Keep account</a>
+            <a class="v-button v-button--secondary" asp-action="ForceDelete" asp-route-id="@Model.Id">Review bookings and deletion</a>
+        </div>
+    </div>
+</section>

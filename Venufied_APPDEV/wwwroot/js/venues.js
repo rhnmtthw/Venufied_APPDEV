@@ -7,6 +7,7 @@
   const capacity = directory.querySelector("#venue-capacity");
   const count = directory.querySelector("[data-directory-count]");
   const empty = directory.querySelector("[data-directory-empty]");
+  const unavailableSection = directory.querySelector("[data-directory-unavailable]");
   const cards = Array.from(directory.querySelectorAll("[data-venue-entry]"), (card) => ({
     card,
     text: card.textContent.toLocaleLowerCase(),
@@ -23,6 +24,9 @@
       entry.card.hidden = !match;
       if (match) visible++;
     });
+    if (unavailableSection) {
+      unavailableSection.hidden = unavailableSection.querySelector("[data-venue-entry]:not([hidden])") === null;
+    }
     count.textContent = visible + (visible === 1 ? " venue" : " venues");
     empty.hidden = visible !== 0;
   };

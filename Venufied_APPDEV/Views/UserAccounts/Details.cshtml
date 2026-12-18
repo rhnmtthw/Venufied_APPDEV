@@ -13,6 +13,10 @@
             <div><dt>Organization or position</dt><dd>@(Model.OrgOrPosition ?? "Not provided")</dd></div>
             <div><dt>Department or office</dt><dd>@(Model.DepartmentOrOffice ?? "Not provided")</dd></div>
         </dl>
-        <div><a class="v-button v-button--secondary" asp-action="Index">Back to accounts</a></div>
+        <div class="v-actions">
+            <a class="v-button v-button--secondary" asp-action="Index">Back to accounts</a>
+            <a class="v-button v-button--secondary" asp-action="Delete" asp-route-id="@Model.Id">Delete account</a>
+            <a class="v-button v-button--danger" asp-action="ForceDelete" asp-route-id="@Model.Id">Delete account and bookings</a>
+        </div>
     </div>
 </section>

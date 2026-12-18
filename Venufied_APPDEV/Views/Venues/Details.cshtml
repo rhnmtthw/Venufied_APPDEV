@@ -49,7 +49,19 @@
             }
         </div>
     </div>
-    <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
+    <div class="venue-details__booking-stack">
+        <div class="venue-details__image-placeholder" role="img" aria-label="Venue photo placeholder">
+            <span>Venue photo</span>
+        </div>
+        <details class="venue-details__tour">
+            <summary class="v-button v-button--secondary venue-details__tour-toggle">
+                <span>View 360° tour</span>
+            </summary>
+            <div class="venue-details__tour-frame" data-venue-tour-url="" role="region" aria-label="360-degree venue tour">
+                <span>360° venue tour will appear here</span>
+            </div>
+        </details>
+        <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
         <div class="v-card__body">
             <h2 id="venue-booking-title">Book this venue</h2>
             <p class="venue-details__name">@Model.Name</p>
@@ -72,5 +84,6 @@
             }
             <p class="venue-details__booking-note">FAMO assesses the final fee during review.</p>
         </div>
-    </aside>
+        </aside>
+    </div>
 </div>

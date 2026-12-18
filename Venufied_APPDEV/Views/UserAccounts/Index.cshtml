@@ -21,7 +21,7 @@
             <div class="table-responsive" tabindex="0" role="region" aria-label="User accounts">
                 <table class="v-table">
                     <caption>Matching user accounts</caption>
-                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Email verified</th></tr></thead>
+                    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Email verified</th><th scope="col">Actions</th></tr></thead>
                     <tbody>
                         @foreach (var account in Model)
                         {
@@ -30,6 +30,7 @@
                                 <td data-label="Email">@account.Email</td>
                                 <td data-label="Role"><span class="v-status v-status--neutral">@(account.Role == UserRole.EmployeeFaculty ? "Employee or faculty" : account.Role.ToString())</span></td>
                                 <td data-label="Email verified">@(account.IsEmailVerified ? "Yes" : "No")</td>
+                                <td data-label="Actions"><a class="v-button v-button--secondary" asp-action="Delete" asp-route-id="@account.Id">Delete account</a></td>
                             </tr>
                         }
                     </tbody>
