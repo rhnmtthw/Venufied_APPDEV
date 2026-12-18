@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# User-uploaded files (endorsements, signed forms, FaMO forms)
+Venufied_APPDEV/wwwroot/uploads/
