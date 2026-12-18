@@ -28,21 +28,28 @@
           message.textContent = item.role === "user" ? item.text : formatBotReply(item.text);
           messages.insertBefore(message, typing);
         });
-        messages.scrollTop = messages.scrollHeight;
+        scrollToLatest();
       })
       .catch(() => {});
   }
 
-  opener.addEventListener("click", () => { dialog.showModal(); input.focus(); });
+  opener.addEventListener("click", () => { dialog.showModal(); input.focus(); scrollToLatest(); });
   widget.querySelector("[data-chat-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => opener.focus());
 
+  // Keep the newest message in view: scroll now and again after layout settles.
+  const scrollToLatest = () => {
+    messages.scrollTop = messages.scrollHeight;
+    requestAnimationFrame(() => { messages.scrollTop = messages.scrollHeight; });
+  };
+
+  // Bubbles go above the typing indicator, which always stays last.
   const addMessage = (text, role) => {
     const message = document.createElement("p");
     message.className = "v-chat__bubble v-chat__bubble--" + role;
     message.textContent = role === "bot" ? formatBotReply(text) : text;
-    messages.append(message);
-    messages.scrollTop = messages.scrollHeight;
+    messages.insertBefore(message, typing);
+    scrollToLatest();
   };
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -52,7 +59,7 @@
     addMessage(text, "user");
     input.value = "";
     typing.hidden = false;
-    messages.scrollTop = messages.scrollHeight;
+    scrollToLatest();
     const button = form.querySelector("button");
     button.disabled = true;
     try {
@@ -68,6 +75,7 @@
       addMessage("The assistant could not respond. Please try again.", "bot");
     } finally {
       typing.hidden = true;
+      scrollToLatest();
       button.disabled = false;
       delete form.dataset.sending;
       if (dialog.open) input.focus();
