@@ -559,6 +559,10 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details__callout > span:first-child { transform: translateY(.15em); }
 
 @media (max-width: 767.98px) {
+  .v-footer__inner { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 767.98px) {
   .venue-details__booking-stack { display: flex; flex-direction: column; }
   .venue-details__tour-frame { order: -1; width: 100%; min-height: 15rem; aspect-ratio: 4 / 3; }
   .venue-details__tour-frame iframe { inset: 0; display: block; width: 100% !important; height: 100% !important; max-width: none; max-height: none; }
