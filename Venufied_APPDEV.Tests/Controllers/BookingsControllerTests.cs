@@ -20,9 +20,12 @@ namespace Venufied_APPDEV.Tests.Controllers
     {
         private ApplicationDbContext _context = null!;
 
-        private Mock<IBookingService> _bookingService = null!;
+        // Real BookingService so the tests check the actual business rules (e.g. the 48-hour cancel rule)
+        private IBookingService _bookingService = null!;
         private Mock<IWebHostEnvironment> _env = null!;
         private Mock<IEmailService> _emailService = null!;
+        private Mock<IFamoPdfService> _famoPdfService = null!;
+        private Mock<IDashboardService> _dashboardService = null!;
 
         // =========================================
         // SETUP: CREATE IN-MEMORY DATABASE
@@ -39,9 +42,38 @@ namespace Venufied_APPDEV.Tests.Controllers
 
             await _context.Database.EnsureCreatedAsync();
 
-            _bookingService = new Mock<IBookingService>();
+            _bookingService = new BookingService(_context);
+
+            // The controller loads bookings with their Venue and UserAccount,
+            // so the related rows must exist or the bookings are filtered out
+            _context.Venues.Add(new Venue
+            {
+                Id = 1,
+                Name = "Test Hall",
+                Category = "Hall",
+                Location = "Main Building",
+                Capacity = 300
+            });
+
+            for (int id = 1; id <= 3; id++)
+            {
+                _context.UserAccounts.Add(new UserAccount
+                {
+                    Id = id,
+                    IdNumber = $"2026-00{id}",
+                    FullName = $"Test User {id}",
+                    Birthdate = new DateOnly(2000, 1, 1),
+                    Email = $"user{id}@test.local",
+                    PasswordHash = "hash",
+                    Role = UserRole.Student
+                });
+            }
+
+            await _context.SaveChangesAsync();
             _env = new Mock<IWebHostEnvironment>();
             _emailService = new Mock<IEmailService>();
+            _famoPdfService = new Mock<IFamoPdfService>();
+            _dashboardService = new Mock<IDashboardService>();
         }
 
         [TearDown]
@@ -60,9 +92,11 @@ namespace Venufied_APPDEV.Tests.Controllers
         {
             var controller = new BookingsController(
                 _context,
-                _bookingService.Object,
+                _bookingService,
                 _env.Object,
-                _emailService.Object
+                _emailService.Object,
+                _famoPdfService.Object,
+                _dashboardService.Object
             );
 
             var claims = new List<Claim>();
@@ -160,7 +194,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             var controller = CreateController(userId: "1");
 
             // ACT
-            var result = await controller.Index(null, null);
+            var result = await controller.Index(null, null, null, null);
 
             // ASSERT
             var viewResult = result as ViewResult;
@@ -201,7 +235,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             );
 
             // ACT
-            var result = await controller.Index(null, null);
+            var result = await controller.Index(null, null, null, null);
 
             // ASSERT
             var viewResult = result as ViewResult;
@@ -475,7 +509,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             var controller = CreateController(userId: "invalid");
 
             // ACT
-            var result = await controller.Index(null, null);
+            var result = await controller.Index(null, null, null, null);
 
             // ASSERT
             Assert.That(
@@ -497,7 +531,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             pending.HasCapacityWarning = true;
 
             var approved = CreateBooking(2);
-            approved.Status = BookingStatus.Approved;
+            approved.Status = BookingStatus.Confirmed;
 
             var rejected = CreateBooking(3);
             rejected.Status = BookingStatus.Rejected;
@@ -516,7 +550,7 @@ namespace Venufied_APPDEV.Tests.Controllers
             );
 
             // ACT
-            await controller.Index(null, null);
+            await controller.Index(null, null, null, null);
 
             // ASSERT
             Assert.That(

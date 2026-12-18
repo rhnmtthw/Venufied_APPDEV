@@ -3,7 +3,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using Xunit;
+using NUnit.Framework;
 using Venufied_APPDEV.Models;
 
 namespace Venufied_APPDEV.Tests
@@ -27,7 +27,12 @@ namespace Venufied_APPDEV.Tests
             return results;
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-001: Test UserAccount object creation
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void UserAccount_ShouldCreateSuccessfully()
         {
             // Arrange
@@ -37,10 +42,15 @@ namespace Venufied_APPDEV.Tests
             var result = account;
 
             // Assert
-            Xunit.Assert.NotNull(result);
+            Assert.That(result, Is.Not.Null);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-002: Test valid IdNumber
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void IdNumber_ShouldAcceptValidValue()
         {
             // Arrange
@@ -53,11 +63,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.DoesNotContain(result,
-                x => x.MemberNames.Contains("IdNumber"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("IdNumber")), Is.False);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-003: Test IdNumber exceeding 50 characters
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void IdNumber_ShouldRejectMoreThan50Characters()
         {
             // Arrange
@@ -70,11 +84,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("IdNumber"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("IdNumber")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-004: Test valid FullName
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void FullName_ShouldAcceptValidValue()
         {
             // Arrange
@@ -87,11 +105,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.DoesNotContain(result,
-                x => x.MemberNames.Contains("FullName"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("FullName")), Is.False);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-005: Test FullName exceeding 150 characters
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void FullName_ShouldRejectMoreThan150Characters()
         {
             // Arrange
@@ -104,11 +126,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("FullName"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("FullName")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-006: Test valid Email
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Email_ShouldAcceptValidEmail()
         {
             // Arrange
@@ -121,11 +147,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.DoesNotContain(result,
-                x => x.MemberNames.Contains("Email"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("Email")), Is.False);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-007: Test invalid Email
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Email_ShouldRejectInvalidEmail()
         {
             // Arrange
@@ -138,11 +168,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("Email"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("Email")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-008: Test Email exceeding 150 characters
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Email_ShouldRejectMoreThan150Characters()
         {
             // Arrange
@@ -155,11 +189,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("Email"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("Email")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-009: Test required IdNumber
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void IdNumber_ShouldNotBeEmpty()
         {
             // Arrange
@@ -172,11 +210,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("IdNumber"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("IdNumber")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-010: Test required FullName
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void FullName_ShouldNotBeEmpty()
         {
             // Arrange
@@ -189,11 +231,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("FullName"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("FullName")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-011: Test required Email
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Email_ShouldNotBeEmpty()
         {
             // Arrange
@@ -206,11 +252,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("Email"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("Email")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-012: Test required PasswordHash
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void PasswordHash_ShouldNotBeEmpty()
         {
             // Arrange
@@ -223,14 +273,20 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("PasswordHash"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("PasswordHash")), Is.True);
         }
 
+<<<<<<< HEAD
         [Theory]
         [InlineData(UserRole.Student)]
         [InlineData(UserRole.EmployeeFaculty)]
         [InlineData(UserRole.Admin)]
+=======
+        // UA-013: Test valid UserRole values
+        [TestCase(UserRole.Student)]
+        [TestCase(UserRole.EmployeeFaculty)]
+        [TestCase(UserRole.Admin)]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Role_ShouldAcceptValidRoles(UserRole role)
         {
             // Arrange
@@ -240,10 +296,15 @@ namespace Venufied_APPDEV.Tests
             account.Role = role;
 
             // Assert
-            Xunit.Assert.Equal(role, account.Role);
+            Assert.That(account.Role, Is.EqualTo(role));
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-014: Test OrgOrPosition maximum length
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void OrgOrPosition_ShouldRejectMoreThan150Characters()
         {
             // Arrange
@@ -256,11 +317,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("OrgOrPosition"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("OrgOrPosition")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-015: Test DepartmentOrOffice maximum length
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void DepartmentOrOffice_ShouldRejectMoreThan150Characters()
         {
             // Arrange
@@ -273,11 +338,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("DepartmentOrOffice"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("DepartmentOrOffice")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-016: Test AdminInviteTokenUsed maximum length
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void AdminInviteTokenUsed_ShouldRejectMoreThan100Characters()
         {
             // Arrange
@@ -290,11 +359,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("AdminInviteTokenUsed"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("AdminInviteTokenUsed")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-017: Test EmailOtpCode maximum length
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void EmailOtpCode_ShouldRejectMoreThan6Characters()
         {
             // Arrange
@@ -307,11 +380,15 @@ namespace Venufied_APPDEV.Tests
             var result = ValidateModel(account);
 
             // Assert
-            Xunit.Assert.Contains(result,
-                x => x.MemberNames.Contains("EmailOtpCode"));
+            Assert.That(result.Any(x => x.MemberNames.Contains("EmailOtpCode")), Is.True);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-018: Test default IsEmailVerified
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void IsEmailVerified_ShouldDefaultToFalse()
         {
             // Arrange
@@ -321,10 +398,15 @@ namespace Venufied_APPDEV.Tests
             var result = account.IsEmailVerified;
 
             // Assert
-            Xunit.Assert.False(result);
+            Assert.That(result, Is.False);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-019: Test Bookings initialization
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void Bookings_ShouldInitializeAsEmptyCollection()
         {
             // Arrange
@@ -334,11 +416,16 @@ namespace Venufied_APPDEV.Tests
             var result = account.Bookings;
 
             // Assert
-            Xunit.Assert.NotNull(result);
-            Xunit.Assert.Empty(result);
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result, Is.Empty);
         }
 
+<<<<<<< HEAD
         [Fact]
+=======
+        // UA-020: Test CreatedAtUtc initialization
+        [Test]
+>>>>>>> 47af60031fba919e804ca4da17a4a55b494112a2
         public void CreatedAtUtc_ShouldInitializeWithUtcTime()
         {
             // Arrange
@@ -350,16 +437,9 @@ namespace Venufied_APPDEV.Tests
             var afterCreation = DateTime.UtcNow;
 
             // Assert
-            Xunit.Assert.InRange(
-                account.CreatedAtUtc,
-                beforeCreation,
-                afterCreation
-            );
+            Assert.That(account.CreatedAtUtc, Is.InRange(beforeCreation, afterCreation));
 
-            Xunit.Assert.Equal(
-                DateTimeKind.Utc,
-                account.CreatedAtUtc.Kind
-            );
+            Assert.That(account.CreatedAtUtc.Kind, Is.EqualTo(DateTimeKind.Utc));
         }
     }
 }

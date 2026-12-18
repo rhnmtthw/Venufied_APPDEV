@@ -11,7 +11,6 @@ namespace Venufied_APPDEV.Tests.Models
     [TestFixture]
     public class VenueTests
     {
-        // Helper method to validate the Venue model.
         private List<ValidationResult> ValidateVenue(Venue venue)
         {
             var results = new List<ValidationResult>();
@@ -27,7 +26,6 @@ namespace Venufied_APPDEV.Tests.Models
             return results;
         }
 
-        // Creates a valid Venue object for testing.
         private Venue CreateValidVenue()
         {
             return new Venue
@@ -46,7 +44,6 @@ namespace Venufied_APPDEV.Tests.Models
             };
         }
 
-        // VT001: Valid venue should pass validation.
         [Test]
         public void VT001_ValidVenue_PassesValidation()
         {
@@ -60,7 +57,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(results, Is.Empty);
         }
 
-        // VT002: Venue name is required.
         [Test]
         public void VT002_EmptyVenueName_FailsValidation()
         {
@@ -78,7 +74,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT003: Venue category is required.
         [Test]
         public void VT003_EmptyCategory_FailsValidation()
         {
@@ -96,7 +91,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT004: Venue location is required.
         [Test]
         public void VT004_EmptyLocation_FailsValidation()
         {
@@ -114,7 +108,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT005: Venue name must not exceed 120 characters.
         [Test]
         public void VT005_VenueNameExceeds120Characters_FailsValidation()
         {
@@ -132,7 +125,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT006: Capacity must be at least 1.
         [Test]
         public void VT006_ZeroCapacity_FailsValidation()
         {
@@ -150,7 +142,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT007: Capacity must not exceed 50,000.
         [Test]
         public void VT007_CapacityExceeds50000_FailsValidation()
         {
@@ -168,7 +159,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT008: Capacity of 1 is valid.
         [Test]
         public void VT008_MinimumCapacity_PassesValidation()
         {
@@ -183,7 +173,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(results, Is.Empty);
         }
 
-        // VT009: Capacity of 50,000 is valid.
         [Test]
         public void VT009_MaximumCapacity_PassesValidation()
         {
@@ -198,7 +187,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(results, Is.Empty);
         }
 
-        // VT010: Amenity must not exceed 100 characters.
         [Test]
         public void VT010_AmenityExceeds100Characters_FailsValidation()
         {
@@ -216,7 +204,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT011: Guidelines must not exceed 500 characters.
         [Test]
         public void VT011_GuidelinesExceed500Characters_FailsValidation()
         {
@@ -234,7 +221,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT012: Negative day initial fee is invalid.
         [Test]
         public void VT012_NegativeDayInitialFee_FailsValidation()
         {
@@ -252,7 +238,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT013: Day extension rate above 1,000,000 is invalid.
         [Test]
         public void VT013_DayExtensionRateExceedsMaximum_FailsValidation()
         {
@@ -270,7 +255,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT014: Negative night initial fee is invalid.
         [Test]
         public void VT014_NegativeNightInitialFee_FailsValidation()
         {
@@ -288,7 +272,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT015: Night extension rate above 1,000,000 is invalid.
         [Test]
         public void VT015_NightExtensionRateExceedsMaximum_FailsValidation()
         {
@@ -306,7 +289,6 @@ namespace Venufied_APPDEV.Tests.Models
             );
         }
 
-        // VT016: Null optional night fees should pass validation.
         [Test]
         public void VT016_NullNightFees_PassesValidation()
         {
@@ -322,7 +304,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(results, Is.Empty);
         }
 
-        // VT017: IsRentable should default to true.
         [Test]
         public void VT017_NewVenue_DefaultIsRentableIsTrue()
         {
@@ -336,7 +317,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(actual, Is.True);
         }
 
-        // VT018: Bookings should default to an empty collection.
         [Test]
         public void VT018_NewVenue_BookingsCollectionIsEmpty()
         {
@@ -351,7 +331,6 @@ namespace Venufied_APPDEV.Tests.Models
             Assert.That(actual, Is.Empty);
         }
 
-        // VT019: UpdatedAtUtc should be initialized to current UTC time.
         [Test]
         public void VT019_NewVenue_UpdatedAtUtcIsCurrentUtcTime()
         {
