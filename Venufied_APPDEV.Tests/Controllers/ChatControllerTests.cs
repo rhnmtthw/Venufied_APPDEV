@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Venufied_APPDEV.Controllers;
 using Venufied_APPDEV.Data;
 using Xunit;
+using Assert = Xunit.Assert;
 
 namespace Venufied_APPDEV.Tests.Controllers
 {
@@ -48,12 +49,9 @@ namespace Venufied_APPDEV.Tests.Controllers
                             "application/json")
                     }));
 
-            var factory = new FakeHttpClientFactory(client);
-
             return new ChatController(
                 _context,
-                configuration,
-                factory);
+                configuration);
         }
 
 

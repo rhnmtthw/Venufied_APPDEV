@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Venufied_APPDEV.Controllers;
 using Venufied_APPDEV.Models;
 using Xunit;
+using Assert = Xunit.Assert;
 
 namespace Venufied_APPDEV.Tests.Controllers
 {

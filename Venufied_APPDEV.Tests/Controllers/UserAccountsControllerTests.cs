@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -14,6 +15,7 @@ using Venufied_APPDEV.Data;
 using Venufied_APPDEV.Models;
 using Venufied_APPDEV.Services;
 using Xunit;
+using Assert = Xunit.Assert;
 
 namespace Venufied_APPDEV.Tests.Controllers
 {
@@ -41,6 +43,13 @@ namespace Venufied_APPDEV.Tests.Controllers
             var services = new ServiceCollection();
             services.AddSingleton<IAuthenticationService>(
                 _authenticationService);
+
+            // RedirectToAction needs an IUrlHelperFactory in the request services.
+            var urlHelperFactory = new Moq.Mock<IUrlHelperFactory>();
+            urlHelperFactory
+                .Setup(f => f.GetUrlHelper(Moq.It.IsAny<ActionContext>()))
+                .Returns(new Moq.Mock<IUrlHelper>().Object);
+            services.AddSingleton(urlHelperFactory.Object);
 
             var serviceProvider = services.BuildServiceProvider();
 

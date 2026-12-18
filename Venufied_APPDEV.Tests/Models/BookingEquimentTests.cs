@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using Xunit;
+using Assert = Xunit.Assert;
 using Venufied_APPDEV.Models;
 
 namespace Venufied_APPDEV.Tests.Models
