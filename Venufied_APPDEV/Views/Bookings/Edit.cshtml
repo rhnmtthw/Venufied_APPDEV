@@ -1,0 +1,31 @@
+@model Booking
+@{
+    ViewData["Title"] = "Edit booking";
+}
+
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Edit booking", ["Eyebrow"] = "Submitted request", ["Description"] = "Update the request details, then download a fresh pre-filled FaMO form before collecting signatures." }' />
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" class="v-booking-layout" data-booking-create data-venue-url="@Url.Action("Index", "Venues")">
+    <div class="v-booking-form v-stack">
+        <div asp-validation-summary="All" class="v-validation-summary" role="alert"></div>
+        <partial name="_BookingFields" model="Model" />
+        <div class="v-actions">
+            <button class="v-button v-button--primary" type="submit">Save changes</button>
+            <a class="v-button v-button--secondary" asp-action="Details" asp-route-id="@Model.Id">Go back</a>
+        </div>
+    </div>
+
+    <aside class="card-app v-card v-card--static v-estimate" aria-labelledby="booking-estimate-title">
+        <header class="v-card__header"><h2 class="v-card__title" id="booking-estimate-title">Estimated rental fee</h2></header>
+        <div class="v-card__body v-stack">
+            <p class="v-estimate__amount" data-estimate aria-live="polite">Choose a venue and schedule to see the estimate.</p>
+            <p>FAMO confirms the final rental fee and any energy charges during review.</p>
+            <p class="v-field__helper">Availability recommendations are shown when you create a request. FAMO will review schedule changes here.</p>
+        </div>
+    </aside>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/booking-create.js" defer asp-append-version="true"></script>
+}

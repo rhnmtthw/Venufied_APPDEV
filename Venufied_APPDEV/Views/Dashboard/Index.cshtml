@@ -1,0 +1,117 @@
+@using Venufied_APPDEV.Services
+@model DashboardSummary
+@{
+    ViewData["Title"] = "FAMO dashboard";
+    var peso = System.Globalization.CultureInfo.GetCultureInfo("en-PH");
+}
+
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = ViewData["Title"], ["Eyebrow"] = "Facilities and Maintenance Office", ["Description"] = "Review work queues and venue activity. Open Bookings to review requests and take action." }' />
+
+<div class="v-dashboard v-stack">
+    <section class="card-app v-card v-card--static" aria-labelledby="dashboard-queues-title">
+        <div class="v-card__body v-stack">
+            <div class="v-section-heading-row">
+                <div>
+                    <p class="v-page-header__eyebrow">FAMO work queues</p>
+                    <h2 class="v-section-heading" id="dashboard-queues-title">Needs action</h2>
+                </div>
+                <a class="v-button v-button--secondary" asp-controller="Bookings" asp-action="Index">Open all bookings</a>
+            </div>
+
+            <ul class="v-dashboard-metrics" aria-label="Booking queues requiring review">
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToAssess">
+                        <span class="v-dashboard-metric__value">@Model.ToAssessCount</span>
+                        <span class="v-dashboard-metric__label">To assess</span>
+                        <span class="v-dashboard-metric__detail">Endorsed requests</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToVerifyPayment">
+                        <span class="v-dashboard-metric__value">@Model.ToVerifyPaymentCount</span>
+                        <span class="v-dashboard-metric__label">To verify payment</span>
+                        <span class="v-dashboard-metric__detail">Assessed requests with receipt details</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToConfirm">
+                        <span class="v-dashboard-metric__value">@Model.ToConfirmCount</span>
+                        <span class="v-dashboard-metric__label">To confirm</span>
+                        <span class="v-dashboard-metric__detail">Paid requests and zero-fee requests</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.Conflicts">
+                        <span class="v-dashboard-metric__value">@Model.ConflictSlotCount</span>
+                        <span class="v-dashboard-metric__label">Conflicting slots</span>
+                        <span class="v-dashboard-metric__detail">Overlapping active requests</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="card-app v-card v-card--static" aria-labelledby="dashboard-period-title">
+        <div class="v-card__body v-stack">
+            <div>
+                <p class="v-page-header__eyebrow">Recent activity</p>
+                <h2 class="v-section-heading" id="dashboard-period-title">This period</h2>
+            </div>
+            <ul class="v-dashboard-metrics v-dashboard-metrics--period">
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ConfirmedThisWeek">
+                        <span class="v-dashboard-metric__value">@Model.ConfirmedThisWeekCount</span>
+                        <span class="v-dashboard-metric__label">Confirmed events this week</span>
+                        <span class="v-dashboard-metric__detail">Week starting @Model.WeekStart.ToString("MMM d, yyyy")</span>
+                    </a>
+                </li>
+                <li>
+                    <a class="v-dashboard-metric" asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.FeesThisMonth">
+                        <span class="v-dashboard-metric__value">@Model.FeesThisMonth.ToString("C", peso)</span>
+                        <span class="v-dashboard-metric__label">Fees from confirmed bookings</span>
+                        <span class="v-dashboard-metric__detail">Events scheduled in @Model.MonthStart.ToString("MMMM yyyy")</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="card-app v-card v-card--static" aria-labelledby="dashboard-venues-title">
+        <div class="v-card__body v-stack">
+            <div class="v-section-heading-row">
+                <div>
+                    <p class="v-page-header__eyebrow">Current demand</p>
+                    <h2 class="v-section-heading" id="dashboard-venues-title">By venue</h2>
+                </div>
+                <span class="v-field__helper">Top five venues by active requests and conflicts</span>
+            </div>
+
+            @if (!Model.TopVenues.Any())
+            {
+                <p class="v-empty-state">No venues have active bookings right now.</p>
+            }
+            else
+            {
+                <div class="table-responsive v-dashboard-table" tabindex="0" role="region" aria-label="Venue activity">
+                    <table class="v-table">
+                        <caption>Top venues, ranked by active requests and conflicts</caption>
+                        <thead>
+                            <tr><th scope="col">Venue</th><th scope="col">Active requests</th><th scope="col">Conflicting slots</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var venue in Model.TopVenues)
+                            {
+                                <tr>
+                                    <th scope="row"><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId">@venue.VenueName</a></th>
+                                    <td><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId" asp-route-queue="@BookingQueue.Active">@venue.ActiveCount</a></td>
+                                    <td><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId" asp-route-queue="@BookingQueue.Conflicts">@venue.ConflictSlotCount</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="v-actions"><a class="v-button v-button--secondary" asp-controller="Bookings" asp-action="Index">View all bookings</a></div>
+        </div>
+    </section>
+</div>

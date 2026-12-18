@@ -1,0 +1,48 @@
+@model UserAccount
+@{
+    ViewData["Title"] = "Delete account and bookings";
+    var bookings = Model.Bookings?.OrderByDescending(booking => booking.StartDateTime).ToList() ?? new List<Booking>();
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Delete account and bookings", ["Eyebrow"] = "Destructive action", ["Description"] = "Review every linked booking before confirming this removal." }' />
+<section class="card-app card-app--quiet v-card v-card--static">
+    <div class="v-card__body v-stack">
+        <div class="v-alert v-alert--error" role="alert">
+            <span>This permanently deletes the account and all @bookings.Count linked booking record(s). This action cannot be undone.</span>
+        </div>
+        <dl class="v-facts">
+            <div><dt>Name</dt><dd>@Model.FullName</dd></div>
+            <div><dt>Email address</dt><dd>@Model.Email</dd></div>
+            <div><dt>PUP ID number</dt><dd>@Model.IdNumber</dd></div>
+            <div><dt>Linked bookings</dt><dd>@bookings.Count</dd></div>
+        </dl>
+        @if (bookings.Count > 0)
+        {
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Bookings that will be deleted">
+                <table class="v-table">
+                    <caption>Bookings that will be deleted with this account</caption>
+                    <thead><tr><th scope="col">Activity</th><th scope="col">Schedule</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var booking in bookings)
+                        {
+                            <tr>
+                                <th scope="row" data-label="Activity">@booking.EventTitle</th>
+                                <td data-label="Schedule">@booking.StartDateTime.ToString("MMM d, yyyy 'at' h:mm tt")</td>
+                                <td data-label="Status"><partial name="_VenufiedStatusBadge" model='booking.Status.ToString()' /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <p role="status">No bookings are linked to this account. The account can be removed without deleting booking records.</p>
+        }
+        <div class="v-actions">
+            <form asp-action="ForceDelete" asp-route-id="@Model.Id" method="post" asp-antiforgery="true" data-confirm="Permanently delete @Model.FullName and all @bookings.Count linked booking record(s)?">
+                <button class="v-button v-button--danger" type="submit">Delete account and bookings</button>
+            </form>
+            <a class="v-button v-button--secondary" asp-action="Details" asp-route-id="@Model.Id">Keep account</a>
+        </div>
+    </div>
+</section>

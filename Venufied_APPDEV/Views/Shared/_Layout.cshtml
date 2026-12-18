@@ -2,6 +2,10 @@
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
     var signedIn = User.Identity?.IsAuthenticated == true;
+    var fullName = User.Identity?.Name?.Trim();
+    var firstName = string.IsNullOrWhiteSpace(fullName)
+        ? "Account"
+        : fullName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Account";
     var title = ViewData["Title"]?.ToString();
 }
 <!DOCTYPE html>
@@ -43,6 +47,7 @@
                     <details class="v-user-menu v-admin-nav" data-user-menu>
                         <summary class="v-user-menu__trigger">Admin <span class="v-user-menu__chevron" aria-hidden="true"></span></summary>
                         <div class="v-user-menu__dropdown">
+                            <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
                             <a asp-controller="Bookings" asp-action="Index">Review bookings</a>
                             <a asp-controller="Venues" asp-action="Index">Manage venues</a>
                             <a asp-controller="CalendarEvents" asp-action="Index">Manage calendar</a>
@@ -55,8 +60,8 @@
                 {
                     <partial name="_Notifications" />
                     <details class="v-user-menu" data-user-menu>
-                        <summary class="v-user-menu__trigger">
-                            <span class="v-user-menu__name">@User.Identity?.Name</span>
+                        <summary class="v-user-menu__trigger" aria-label="Account menu for @firstName">
+                            <span class="v-user-menu__name">@firstName</span>
                             <span class="v-user-menu__chevron" aria-hidden="true"></span>
                         </summary>
                         <div class="v-user-menu__dropdown">
@@ -83,7 +88,7 @@
     </main>
     <footer class="v-footer">
         <div class="v-footer__inner">
-            <div class="v-footer__brand"><a class="v-footer__logo" asp-controller="Home" asp-action="Index">Venufied</a><p>Demo project, independent of PUP.</p></div>
+            <div class="v-footer__brand"><a class="v-footer__logo" asp-controller="Home" asp-action="Index">Venufied</a><p>Demo project. Not an official PUP service.</p></div>
             <nav class="v-footer__links" aria-label="Footer navigation">
                 <a asp-controller="Venues" asp-action="Index">Venues</a>
                 <a asp-controller="CalendarEvents" asp-action="Index">Calendar</a>

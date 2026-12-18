@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Browse venues";
     var venues = Model.ToList();
+    var availableVenues = venues.Where(venue => venue.IsRentable).ToList();
+    var unavailableVenues = venues.Where(venue => !venue.IsRentable).ToList();
     var categories = venues.Select(venue => venue.Category).Distinct().OrderBy(category => category);
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Browse venues", ["Description"] = "Find a PUP venue by location, capacity, or amenities." }' />
@@ -29,19 +31,41 @@
             <label class="v-field__label" for="venue-capacity">Minimum capacity</label>
             <input class="v-input" id="venue-capacity" type="number" min="1" inputmode="numeric" />
         </div>
+        <div class="v-field">
+            <label class="v-field__label" for="venue-media">Photos and 360°</label>
+            <select class="v-select" id="venue-media">
+                <option value="">All venues</option>
+                <option value="photos">With photos</option>
+                <option value="360">With 360° view</option>
+                <option value="without">Without photos or 360° view</option>
+            </select>
+        </div>
         <button class="v-button v-button--secondary" type="button" data-directory-clear>Clear filters</button>
     </div>
     <p role="status" data-directory-count>@venues.Count venues</p>
     <div class="v-directory-grid">
-        @foreach (var venue in venues)
+        @foreach (var venue in availableVenues)
         {
             <partial name="_VenufiedVenueCard" model="venue" />
         }
     </div>
+    @if (unavailableVenues.Count > 0)
+    {
+        <section class="v-directory-section" aria-labelledby="unavailable-venues-title" data-directory-unavailable>
+            <h2 class="v-directory-section__title" id="unavailable-venues-title">Not Available</h2>
+            <div class="v-directory-grid">
+                @foreach (var venue in unavailableVenues)
+                {
+                    <partial name="_VenufiedVenueCard" model="venue" />
+                }
+            </div>
+        </section>
+    }
     <div data-directory-empty hidden="@(venues.Count != 0)">
         <partial name="_VenufiedEmptyState" view-data='new ViewDataDictionary(ViewData) { ["Title"] = "No venues found", ["Message"] = "Clear a filter or try another search.", ["Icon"] = "building" }' />
     </div>
 </section>
+<partial name="_VenuePhotoViewer" />
 
 @section Scripts {
     <script src="~/js/venues.js" asp-append-version="true" defer></script>

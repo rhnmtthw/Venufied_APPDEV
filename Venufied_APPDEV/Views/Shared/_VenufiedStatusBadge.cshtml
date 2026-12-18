@@ -3,23 +3,24 @@
     var status = Model?.Trim() ?? "Unknown";
     var statusClass = status switch
     {
-        "Pending" => "pending",
-        "Approved" => "approved",
+        "Pending" or "Submitted" or "Endorsed" or "Assessed" => "pending",
+        "Paid" or "Confirmed" => "approved",
         "Rejected" => "rejected",
         "Cancelled" => "cancelled",
         _ => "neutral"
     };
     var statusIcon = status switch
     {
-        "Pending" => "clock",
-        "Approved" => "check",
+        "Pending" or "Submitted" or "Endorsed" or "Assessed" => "clock",
+        "Paid" or "Confirmed" => "check",
         "Rejected" => "x",
         "Cancelled" => "x",
         _ => "info"
     };
+    var statusLabel = status == "Pending" ? "Submitted" : status;
 }
-<span class="v-status v-status--@statusClass" aria-label="Status: @status">
+<span class="v-status v-status--@statusClass" aria-label="Status: @statusLabel">
     <span class="v-status__icon" aria-hidden="true">@await Html.PartialAsync("_VenufiedIcon", statusIcon)</span>
     <span class="v-sr-only">Status:</span>
-    <span>@status</span>
+    <span>@statusLabel</span>
 </span>

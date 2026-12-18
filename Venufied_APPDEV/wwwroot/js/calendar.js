@@ -78,9 +78,17 @@
     },
     eventContent: ({ event, timeText }) => {
       const content = document.createElement("span");
-      const category = categories[event.extendedProps.category]?.label;
       content.className = "v-calendar-event-label";
-      content.textContent = [timeText, category, event.title].filter(Boolean).join(" · ");
+      if (timeText) {
+        const time = document.createElement("span");
+        time.className = "v-calendar-event-label__time";
+        time.textContent = timeText;
+        content.append(time);
+      }
+      const title = document.createElement("span");
+      title.className = "v-calendar-event-label__title";
+      title.textContent = event.title;
+      content.append(title);
       return { domNodes: [content] };
     },
     eventClick: ({ event, el }) => showEvent(event, el),

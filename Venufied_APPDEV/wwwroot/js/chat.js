@@ -8,6 +8,12 @@
   const input = form.elements.message;
   const typing = widget.querySelector("[data-chat-typing]");
 
+  const formatBotReply = text => text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]*•[ \t]*/g, "\n• ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
   opener.addEventListener("click", () => { dialog.showModal(); input.focus(); });
   widget.querySelector("[data-chat-close]").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => opener.focus());
@@ -15,7 +21,7 @@
   const addMessage = (text, role) => {
     const message = document.createElement("p");
     message.className = "v-chat__bubble v-chat__bubble--" + role;
-    message.textContent = text;
+    message.textContent = role === "bot" ? formatBotReply(text) : text;
     messages.append(message);
     messages.scrollTop = messages.scrollHeight;
   };
@@ -27,6 +33,7 @@
     addMessage(text, "user");
     input.value = "";
     typing.hidden = false;
+    messages.scrollTop = messages.scrollHeight;
     const button = form.querySelector("button");
     button.disabled = true;
     try {
