@@ -68,12 +68,12 @@
             <span asp-validation-for="EndDateTime" class="v-field__message"></span>
         </div>
         <p class="v-field__helper v-form-grid__wide">Rental includes an initial four-hour block and up to three extension hours, for a maximum of seven hours.</p>
-        <div class="v-field">
+        <div class="v-field v-form-grid__aligned-label">
             <label class="v-field__label" asp-for="ExpectedAttendees">Expected attendees</label>
             <input class="v-input" asp-for="ExpectedAttendees" type="number" min="1" max="50000" required />
             <span asp-validation-for="ExpectedAttendees" class="v-field__message"></span>
         </div>
-        <div class="v-field">
+        <div class="v-field v-form-grid__aligned-label">
             <label class="v-field__label" asp-for="EndorserOrAdviserName">Endorser (office director, department chairperson, or organization adviser)</label>
             <input class="v-input" asp-for="EndorserOrAdviserName" maxlength="150" />
             <span asp-validation-for="EndorserOrAdviserName" class="v-field__message"></span>
