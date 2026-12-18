@@ -504,7 +504,7 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-document-upload input[type="file"] { appearance: auto; -webkit-appearance: auto; height: auto; min-height: 3rem; padding: .375rem .5rem; line-height: normal; }
 .v-document-upload input[type="file"]::file-selector-button { margin-inline-end: .75rem; padding: .4rem .75rem; border: 1px solid var(--v-border-strong); border-radius: var(--v-radius-small); background: var(--v-surface-warm); color: var(--v-text-primary); font: inherit; line-height: 1.2; vertical-align: middle; cursor: pointer; }
 .v-famo-review-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(20rem, .9fr); align-items: start; gap: 1rem; }
-.v-famo-pdf-viewer { position: sticky; top: 6rem; min-width: 0; }
+.v-famo-pdf-viewer { min-width: 0; }
 .v-famo-review { min-width: 0; }
 .v-pdf-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
 .v-pdf-tabs [role="tab"] { flex: 1 1 auto; white-space: normal; }
@@ -520,7 +520,6 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 
 @media (max-width: 991.98px) {
   .v-famo-review-layout { grid-template-columns: minmax(0, 1fr); }
-  .v-famo-pdf-viewer { position: static; }
   .v-pdf-frame { height: 65vh; min-height: 24rem; }
   .v-booking-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v-booking-filters__actions { grid-column: 1 / -1; }
