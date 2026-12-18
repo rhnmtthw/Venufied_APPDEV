@@ -4,12 +4,18 @@
     var peso = System.Globalization.CultureInfo.GetCultureInfo("en-PH");
     var competing = ViewBag.CompetingPendingBookings as IReadOnlyList<Booking> ?? Array.Empty<Booking>();
     var deadline = ViewBag.CancellationDeadline is DateTime deadlineValue ? deadlineValue : DateTime.MinValue;
+    var showBookingSuccess = bool.TryParse(TempData["BookingSubmitted"]?.ToString(), out var submitted) && submitted;
     bool isAdmin = User.IsInRole("Admin");
     bool hasFamoAction = ViewBag.CanReturnForReupload == true || ViewBag.CanAssessFees == true
         || ViewBag.CanVerifyPayment == true || ViewBag.CanConfirm == true || ViewBag.CanReject == true;
 }
 
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = Model.EventTitle, ["Eyebrow"] = "Booking request", ["Description"] = $"Booking #{Model.Id} · {Model.Venue?.Name}" }' />
+
+@if (showBookingSuccess)
+{
+    <partial name="_BookingSuccessConfirmation" />
+}
 
 <div class="v-booking-detail v-stack">
     <section class="card-app v-card v-card--static" aria-labelledby="booking-progress-title">

@@ -443,6 +443,7 @@ namespace Venufied_APPDEV.Controllers
             }
 
             TempData["SuccessMessage"] = "Booking submitted! Download your pre-filled FaMO PDF below, collect signatures, and upload both required PDFs.";
+            TempData["BookingSubmitted"] = true;
             return RedirectToAction(nameof(Details), new { id = booking.Id });
         }
 

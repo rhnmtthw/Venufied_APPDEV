@@ -583,6 +583,46 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-calendar-controls .v-field { gap: .5rem; }
 .v-calendar-controls .v-select { min-height: 3.25rem; padding: .8rem 2.75rem .8rem 1rem; }
 
+/* One-time confirmation shown after a booking is created. */
+.booking-success {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 3vw, 1.5rem);
+  margin: 0 0 1.25rem;
+  padding: clamp(.9rem, 3vw, 1.25rem) clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid rgba(125, 20, 18, .2);
+  border-radius: var(--v-radius-card, 1rem);
+  background: linear-gradient(110deg, #fff9eb, #fff 72%);
+  box-shadow: 0 8px 24px rgba(71, 19, 15, .07);
+}
+.booking-success__illustration { display: block; flex: 0 0 clamp(7.5rem, 22vw, 11rem); width: clamp(7.5rem, 22vw, 11rem); height: auto; overflow: visible; }
+.booking-success__copy { min-width: 0; }
+.booking-success__eyebrow { margin: 0 0 .3rem; color: #8e241c; font-size: .75rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.booking-success__copy h2 { margin: 0 0 .4rem; color: #4a100d; font-size: clamp(1.15rem, 2vw, 1.45rem); line-height: 1.25; }
+.booking-success__copy > p:last-child { max-width: 48rem; margin: 0; color: #514846; line-height: 1.55; }
+.booking-success__ring { stroke-dasharray: 368; stroke-dashoffset: 368; transform: rotate(-90deg); transform-origin: 160px 104px; animation: booking-success-ring .9s ease-out .12s forwards; }
+.booking-success__star { transform-box: fill-box; transform-origin: center; animation: booking-success-pop .55s cubic-bezier(.2, .8, .25, 1.3) .3s both; }
+.booking-success__sparkle { transform-box: fill-box; transform-origin: center; animation: booking-success-twinkle 1.8s ease-in-out infinite; }
+.booking-success__sparkle--one { animation-delay: .15s; }
+.booking-success__sparkle--two { animation-delay: .55s; }
+.booking-success__sparkle--three { animation-delay: .95s; }
+.booking-success__sparkle--four { animation-delay: .35s; }
+.booking-success__sparkle--dot-one { animation-delay: .75s; }
+.booking-success__sparkle--dot-two { animation-delay: .25s; }
+.booking-success__sparkle--dot-three { animation-delay: 1.1s; }
+.booking-success__sparkle--dot-four { animation-delay: .5s; }
+@keyframes booking-success-ring { to { stroke-dashoffset: 0; } }
+@keyframes booking-success-pop { 0% { opacity: 0; transform: scale(.55) rotate(-14deg); } 72% { opacity: 1; transform: scale(1.08) rotate(4deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+@keyframes booking-success-twinkle { 0%, 100% { opacity: .55; transform: scale(.88); } 50% { opacity: 1; transform: scale(1.12); } }
+@media (max-width: 575.98px) {
+  .booking-success { align-items: flex-start; gap: .75rem; padding: .9rem; }
+  .booking-success__illustration { flex-basis: 6rem; width: 6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-success__ring, .booking-success__star, .booking-success__sparkle { animation: none; }
+  .booking-success__ring { stroke-dashoffset: 0; }
+}
+
 @media (max-width: 767.98px) {
   .v-header__inner { row-gap: .4rem; padding-block: .5rem .75rem; }
   .v-nav, html.v-js-ready .v-nav.is-open {
