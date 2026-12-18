@@ -31,6 +31,15 @@
             <label class="v-field__label" for="venue-capacity">Minimum capacity</label>
             <input class="v-input" id="venue-capacity" type="number" min="1" inputmode="numeric" />
         </div>
+        <div class="v-field">
+            <label class="v-field__label" for="venue-media">Photos and 360°</label>
+            <select class="v-select" id="venue-media">
+                <option value="">All venues</option>
+                <option value="photos">With photos</option>
+                <option value="360">With 360° view</option>
+                <option value="without">Without photos or 360° view</option>
+            </select>
+        </div>
         <button class="v-button v-button--secondary" type="button" data-directory-clear>Clear filters</button>
     </div>
     <p role="status" data-directory-count>@venues.Count venues</p>

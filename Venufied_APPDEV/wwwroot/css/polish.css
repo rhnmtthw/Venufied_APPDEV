@@ -74,7 +74,7 @@ a:hover, a:focus-visible { text-decoration: underline; }
 .table-responsive::after { content: "Scroll horizontally to see more"; display: none; font-size: .875rem; color: var(--v-text-muted); }
 @media (min-width: 576px) { .v-directory-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .v-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } .v-register-form .v-form-group:not(:last-of-type) { grid-template-columns: repeat(2,minmax(0,1fr)); } .v-register-form .v-form-group legend, .v-register-form .v-disclosure { grid-column: 1 / -1; } .v-auth-live:has(.v-register-form) { max-width: 740px; } }
 @media (min-width: 768px) { .v-home-hero { grid-template-columns: minmax(0,1fr) minmax(0,.7fr); } .v-home-steps__grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
-@media (min-width: 992px) { .v-directory-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .v-filters { grid-template-columns: 2fr 1fr 1fr auto; } }
+@media (min-width: 992px) { .v-directory-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .v-filters { grid-template-columns: 2fr repeat(3,minmax(0,1fr)) auto; } }
 @media (min-width: 1400px) { .v-directory-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } }
 @media (max-width: 991px) {
  .v-header__inner { display: flex; flex-wrap: wrap; justify-content: space-between; }
