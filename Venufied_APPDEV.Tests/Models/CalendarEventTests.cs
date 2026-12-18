@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 using Venufied_APPDEV.Models;
 using Xunit;
+using Assert = Xunit.Assert;
 
 namespace Venufied_APPDEV.Tests.Models
 {
