@@ -2,9 +2,8 @@
 @{
     ViewData["Title"] = Model.Name;
     string Fee(decimal? amount) => amount.HasValue ? $"₱{amount.Value:N2}" : "Unavailable";
-    bool isGymnasium = Model.Name.Contains("Gymnasium", StringComparison.OrdinalIgnoreCase);
     var venuePhotos = VenuePhotoCatalog.For(Model);
-    const string gymnasiumTourUrl = "https://momento360.com/e/u/47b51f7da4cb4f4ea53555be25c3841e?utm_campaign=embed&utm_source=other&utm_medium=embed&heading=0&pitch=0&field-of-view=75&size=medium&display-plan=true";
+    var tourUrl = VenueTourCatalog.For(Model);
     var guidelineItems = System.Text.RegularExpressions.Regex.Split(Model.Guidelines ?? string.Empty, @"(?:\r?\n|;\s*|(?<=\.)\s+(?=[A-Z]))")
         .Select(item => item.Trim())
         .Where(item => item.Length > 0)
@@ -65,6 +64,12 @@
         </div>
     </div>
     <div class="venue-details__booking-stack">
+        @if (tourUrl is not null)
+        {
+            <div class="venue-details__tour-frame" role="region" aria-label="360-degree venue tour">
+                <iframe src="@tourUrl" title="360-degree view of @Model.Name" loading="eager" allow="accelerometer; gyroscope; fullscreen" allowfullscreen></iframe>
+            </div>
+        }
         @if (venuePhotos.Count > 0)
         {
             <div class="venue-details__photo-gallery" role="group" aria-label="Photos of @Model.Name">
@@ -76,29 +81,6 @@
                     </figure>
                 }
             </div>
-        }
-        else
-        {
-            <div class="venue-details__image-placeholder" role="img" aria-label="Photo not available for @Model.Name">
-                <span>Venue photo coming soon</span>
-            </div>
-        }
-        @if (isGymnasium)
-        {
-            <div class="venue-details__tour-frame" role="region" aria-label="360-degree venue tour">
-                <iframe src="@gymnasiumTourUrl" title="360-degree view of @Model.Name" loading="lazy" allowfullscreen></iframe>
-            </div>
-        }
-        else
-        {
-            <details class="venue-details__tour">
-                <summary class="v-button v-button--secondary venue-details__tour-toggle">
-                    <span>View 360° tour</span>
-                </summary>
-                <div class="venue-details__tour-frame" data-venue-tour-url="" role="region" aria-label="360-degree venue tour">
-                    <span>360° venue tour will appear here</span>
-                </div>
-            </details>
         }
         <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
         <div class="v-card__body">

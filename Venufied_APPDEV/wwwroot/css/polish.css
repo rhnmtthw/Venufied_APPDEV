@@ -355,12 +355,11 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details__main { display: grid; gap: 1.5rem; min-width: 0; }
 .venue-details .v-card { height: auto; margin: 0; min-width: 0; }
 .venue-details__booking-stack { position: sticky; top: 5.5rem; align-self: start; display: grid; gap: 1rem; min-width: 0; }
-.venue-details__image-placeholder { display: grid; aspect-ratio: 16 / 10; place-items: center; overflow: hidden; border: 1px dashed #cfa3a3; border-radius: var(--v-radius-card); background: linear-gradient(145deg, #f4e8e8, #eee5e2); color: var(--v-text-muted); font-size: .875rem; font-weight: 600; letter-spacing: .04em; }
 .venue-details__tour-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; list-style: none; cursor: pointer; }
 .venue-details__tour-toggle::-webkit-details-marker { display: none; }
 .venue-details__tour-toggle::after { content: "+"; font-size: 1.25rem; line-height: 1; }
 .venue-details__tour[open] .venue-details__tour-toggle::after { content: "−"; }
-.venue-details__tour-frame { position: relative; display: grid; aspect-ratio: 16 / 10; place-items: center; overflow: hidden; border: 1px dashed #cfa3a3; border-radius: var(--v-radius-card); background: #f7f2f2; color: var(--v-text-muted); font-size: .875rem; text-align: center; }
+.venue-details__tour-frame { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--v-border); border-radius: var(--v-radius-card); background: #1f1f1f; box-shadow: var(--v-shadow-1); }
 .venue-details__tour-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .venue-details__booking h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 1rem; }
 .venue-details__booking p { margin: 0 0 .75rem; overflow-wrap: anywhere; }
@@ -537,9 +536,11 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-user-menu__name { max-width: min(8rem, 30vw); overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Local venue photos */
-.v-venue-card__media { overflow: hidden; }
-.v-venue-card__media > span { display: grid; width: 100%; height: 100%; place-items: center; }
+.v-venue-card__media { position: relative; overflow: hidden; }
+.v-venue-card__media > span:not(.v-venue-card__360-badge) { display: grid; width: 100%; height: 100%; place-items: center; }
 .v-venue-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v-venue-card__360-badge { position: absolute; inset-inline-start: .65rem; inset-block-end: .6rem; z-index: 1; display: inline-flex; align-items: center; padding: .28rem .55rem; border: 1px solid rgba(255,255,255,.42); border-radius: 999px; background: rgba(74,0,0,.72); color: white; font-size: .72rem; font-weight: 600; line-height: 1.2; backdrop-filter: blur(5px); }
+.venue-details__booking-stack { gap: .75rem; }
 .venue-details__photo-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .venue-details__photo-gallery figure { min-width: 0; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--v-radius-small); background: #eee5e2; }
 .venue-details__photo-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: var(--v-radius-card); }

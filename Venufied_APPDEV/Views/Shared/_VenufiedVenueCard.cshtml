@@ -2,6 +2,7 @@
 @{
     var amenities = (Model.Amenity ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     var venuePhotos = VenuePhotoCatalog.For(Model);
+    var has360View = VenueTourCatalog.For(Model) is not null;
 }
 <article class="card-app v-venue-card @(Model.IsRentable ? "card-app--interactive" : "card-app--muted")" data-booking-rate data-day="@Model.DayInitialFourHoursFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-day-extension="@Model.DayExtensionHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night="@Model.NightInitialFourHoursFee?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night-extension="@Model.NightExtensionHourlyRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
     <div class="v-venue-card__media" data-kind="@Model.Category">
@@ -12,6 +13,10 @@
         else
         {
             <span aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></span>
+        }
+        @if (has360View)
+        {
+            <span class="v-venue-card__360-badge">360° view available</span>
         }
     </div>
     <div class="v-venue-card__body">
