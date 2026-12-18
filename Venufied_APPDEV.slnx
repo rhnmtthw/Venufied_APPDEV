@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="Venufied_APPDEV.Tests/Venufied_APPDEV.Tests.csproj" Id="b8052af2-e5e9-4971-a8dc-9ab94901e2a1" />
   <Project Path="Venufied_APPDEV/Venufied_APPDEV.csproj" />
 </Solution>
