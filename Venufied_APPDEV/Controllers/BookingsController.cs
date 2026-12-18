@@ -17,9 +17,11 @@ namespace Venufied_APPDEV.Controllers
         private readonly IWebHostEnvironment _env;
         private readonly IEmailService _emailService;
         private readonly IFamoPdfService _famoPdfService;
+        private readonly IDashboardService _dashboardService;
 
-        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService, IFamoPdfService famoPdfService)
+        public BookingsController(ApplicationDbContext context, IBookingService bookingService, IWebHostEnvironment env, IEmailService emailService, IFamoPdfService famoPdfService, IDashboardService dashboardService)
         {
+            _dashboardService = dashboardService;
             _context = context;
             _bookingService = bookingService;
             _env = env;
@@ -28,10 +30,12 @@ namespace Venufied_APPDEV.Controllers
         }
 
         // READ (My Bookings + Search & Status Filter + FAMO Quick Stats)
-        // GET /Bookings?searchTerm=...&status=Pending
+        // GET /Bookings?searchTerm=...&status=Pending&venueId=3&queue=ToAssess
         [HttpGet]
-        public async Task<IActionResult> Index(string? searchTerm, BookingStatus? status)
+        public async Task<IActionResult> Index(string? searchTerm, BookingStatus? status, int? venueId, BookingQueue? queue)
         {
+            bool isAdmin = User.IsInRole("Admin");
+
             var query = _context.Bookings
                 .Include(b => b.Venue)
                 .Include(b => b.UserAccount)
@@ -51,6 +55,18 @@ namespace Venufied_APPDEV.Controllers
             if (status.HasValue)
             {
                 query = query.Where(b => b.Status == status.Value);
+            }
+
+            if (venueId.HasValue)
+            {
+                query = query.Where(b => b.VenueId == venueId.Value);
+            }
+
+            // Dashboard links: the rule for each queue lives in DashboardService
+            if (isAdmin && queue.HasValue)
+            {
+                query = await _dashboardService.ApplyQueueAsync(query, queue.Value, DateTime.Now);
+                ViewData["QueueLabel"] = _dashboardService.GetQueueLabel(queue.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -87,10 +103,26 @@ namespace Venufied_APPDEV.Controllers
 
                 ViewBag.RentableVenuesCount = await _context.Venues
                     .CountAsync(v => v.IsRentable);
+
+                // FAMO sees overlapping requests for the chosen venue. FAMO picks the winner, not the system
+                if (venueId.HasValue)
+                {
+                    ViewBag.ConflictGroups = await _dashboardService.GetConflictGroupsAsync(venueId.Value);
+                }
             }
+
+            // Venue filter dropdown, plus the stage order and labels used to group the list
+            var venues = await _context.Venues.OrderBy(v => v.Name).ToListAsync();
+            ViewBag.VenueOptions = new SelectList(venues, "Id", "Name", venueId);
+            ViewBag.SelectedVenueName = venues.FirstOrDefault(v => v.Id == venueId)?.Name;
+            ViewBag.StageOrder = _dashboardService.GetStageOrder();
+            ViewBag.StageLabels = Enum.GetValues<BookingStatus>()
+                .ToDictionary(s => s, s => _dashboardService.GetStageLabel(s));
 
             ViewData["SearchTerm"] = searchTerm;
             ViewData["SelectedStatus"] = status;
+            ViewData["SelectedVenueId"] = venueId;
+            ViewData["SelectedQueue"] = queue;
 
             return View(bookings);
         }
