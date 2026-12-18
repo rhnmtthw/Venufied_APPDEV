@@ -181,8 +181,9 @@ namespace Venufied_APPDEV.Controllers
         }
 
         // DOWNLOAD PRE-FILLED 2-PAGE FAMO PDF: GET /Bookings/DownloadFamoForm/5
+        // ?inline=true shows it in the browser instead (used by the FAMO split-screen PDF viewer)
         [HttpGet]
-        public async Task<IActionResult> DownloadFamoForm(int id)
+        public async Task<IActionResult> DownloadFamoForm(int id, bool inline = false)
         {
             var booking = await _context.Bookings
                 .Include(b => b.Venue)
@@ -205,6 +206,12 @@ namespace Venufied_APPDEV.Controllers
 
             byte[] pdfBytes = _famoPdfService.GenerateFamoPacketPdf(booking);
             string fileName = $"FaMO_Venue_Request_Booking_{booking.Id}.pdf";
+
+            if (inline)
+            {
+                // No file name means no "attachment" header, so the browser displays it
+                return File(pdfBytes, "application/pdf");
+            }
 
             return File(pdfBytes, "application/pdf", fileName);
         }
