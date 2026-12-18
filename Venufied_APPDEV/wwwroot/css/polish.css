@@ -544,3 +544,5 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .venue-details__photo-gallery figure { min-width: 0; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--v-radius-small); background: #eee5e2; }
 .venue-details__photo-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: var(--v-radius-card); }
 .venue-details__photo-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.venue-details__rates-note > span:first-child,
+.venue-details__callout > span:first-child { transform: translateY(.15em); }
