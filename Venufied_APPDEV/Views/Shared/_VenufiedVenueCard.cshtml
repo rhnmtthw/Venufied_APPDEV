@@ -1,9 +1,19 @@
 @model Venue
 @{
     var amenities = (Model.Amenity ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    var venuePhotos = VenuePhotoCatalog.For(Model);
 }
 <article class="card-app v-venue-card @(Model.IsRentable ? "card-app--interactive" : "card-app--muted")" data-booking-rate data-day="@Model.DayInitialFourHoursFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-day-extension="@Model.DayExtensionHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night="@Model.NightInitialFourHoursFee?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-night-extension="@Model.NightExtensionHourlyRate?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-venue-entry data-calendar-venue-id="@Model.Id" data-calendar-venue-name="@Model.Name" data-capacity="@Model.Capacity" data-category="@Model.Category">
-    <div class="v-venue-card__media" aria-hidden="true" data-kind="@Model.Category"><partial name="_VenufiedIcon" model='"building"' /></div>
+    <div class="v-venue-card__media" data-kind="@Model.Category">
+        @if (venuePhotos.Count > 0)
+        {
+            <img src="@venuePhotos[0]" asp-append-version="true" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <span aria-hidden="true"><partial name="_VenufiedIcon" model='"building"' /></span>
+        }
+    </div>
     <div class="v-venue-card__body">
         <p class="v-venue-label">@Model.Category</p>
         <h2 class="v-venue-card__name"><a asp-controller="Venues" asp-action="Details" asp-route-id="@Model.Id">@Model.Name</a></h2>

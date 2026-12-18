@@ -535,3 +535,12 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 }
 
 .v-user-menu__name { max-width: min(8rem, 30vw); overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Local venue photos */
+.v-venue-card__media { overflow: hidden; }
+.v-venue-card__media > span { display: grid; width: 100%; height: 100%; place-items: center; }
+.v-venue-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.venue-details__photo-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.venue-details__photo-gallery figure { min-width: 0; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--v-radius-small); background: #eee5e2; }
+.venue-details__photo-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: var(--v-radius-card); }
+.venue-details__photo-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
