@@ -1,0 +1,30 @@
+﻿@model Venufied_APPDEV.Models.UserAccount
+@{
+    ViewData["Title"] = "Force Delete User Account";
+}
+
+<div class="col-md-6 mx-auto mt-4 card p-4 border-danger shadow-sm">
+    <h4 class="text-danger">Force Delete User Account &amp; Bookings?</h4>
+    <p class="text-danger fw-semibold">
+        Warning: This will permanently delete this account AND all <strong>@Model.Bookings.Count</strong> booking(s) associated with it. This cannot be undone.
+    </p>
+
+    <dl class="row">
+        <dt class="col-sm-4">ID Number</dt>
+        <dd class="col-sm-8">@Model.IdNumber</dd>
+        <dt class="col-sm-4">Full Name</dt>
+        <dd class="col-sm-8">@Model.FullName</dd>
+        <dt class="col-sm-4">Email</dt>
+        <dd class="col-sm-8">@Model.Email</dd>
+        <dt class="col-sm-4">Role</dt>
+        <dd class="col-sm-8">@Model.Role</dd>
+        <dt class="col-sm-4">Linked Bookings</dt>
+        <dd class="col-sm-8">@Model.Bookings.Count</dd>
+    </dl>
+
+    <form asp-action="ForceDelete" method="post" class="d-flex gap-2">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Delete Account &amp; All Bookings</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>
