@@ -1,0 +1,55 @@
+@using Venufied_APPDEV.Services
+@model DashboardSummary
+@{
+    ViewData["Title"] = "FAMO dashboard";
+    var peso = System.Globalization.CultureInfo.GetCultureInfo("en-PH");
+}
+<partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = ViewData["Title"], ["Description"] = "A summary of what needs FAMO action. Click any number to open the matching bookings." }' />
+
+<section class="card-app v-card v-card--static" aria-label="Work queues">
+    <div class="v-card__body v-stack">
+        <h2>Needs action</h2>
+        <div class="v-filters">
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToAssess"><strong>@Model.ToAssessCount</strong></a> to assess <small>(Endorsed)</small></p>
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToVerifyPayment"><strong>@Model.ToVerifyPaymentCount</strong></a> to verify payment <small>(Assessed, O.R. entered)</small></p>
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ToConfirm"><strong>@Model.ToConfirmCount</strong></a> to confirm <small>(Paid, or zero fee)</small></p>
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.Conflicts"><strong>@Model.ConflictSlotCount</strong></a> conflicting slots <small>(overlapping active requests)</small></p>
+        </div>
+
+        <h2>This period</h2>
+        <div class="v-filters">
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.ConfirmedThisWeek"><strong>@Model.ConfirmedThisWeekCount</strong></a> confirmed events this week <small>(from @Model.WeekStart.ToString("MMM d"))</small></p>
+            <p><a asp-controller="Bookings" asp-action="Index" asp-route-queue="@BookingQueue.FeesThisMonth"><strong>@Model.FeesThisMonth.ToString("C", peso)</strong></a> fees from confirmed bookings in @Model.MonthStart.ToString("MMMM")</p>
+        </div>
+    </div>
+</section>
+
+<section class="card-app v-card v-card--static" aria-label="By venue">
+    <div class="v-card__body v-stack">
+        <h2>By venue</h2>
+        @if (!Model.TopVenues.Any())
+        {
+            <p>No venues have active bookings right now.</p>
+        }
+        else
+        {
+            <div class="table-responsive" tabindex="0" role="region" aria-label="Busiest venues">
+                <table class="v-table">
+                    <caption>Top @Model.TopVenues.Count venues, conflicts first</caption>
+                    <thead><tr><th scope="col">Venue</th><th scope="col">Active</th><th scope="col">Conflicts</th></tr></thead>
+                    <tbody>
+                    @foreach (var venue in Model.TopVenues)
+                    {
+                        <tr>
+                            <th scope="row"><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId">@venue.VenueName</a></th>
+                            <td><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId" asp-route-queue="@BookingQueue.Active">@venue.ActiveCount</a></td>
+                            <td><a asp-controller="Bookings" asp-action="Index" asp-route-venueId="@venue.VenueId" asp-route-queue="@BookingQueue.Conflicts">@venue.ConflictSlotCount</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <p><a asp-controller="Bookings" asp-action="Index">View all in Bookings</a></p>
+    </div>
+</section>
