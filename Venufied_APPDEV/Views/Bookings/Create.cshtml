@@ -3,13 +3,23 @@
     ViewData["Title"] = "Request a venue";
 }
 <partial name="_VenufiedPageHeader" view-data='new ViewDataDictionary(ViewData) { ["TitleText"] = "Request a venue", ["Description"] = "Complete the request, then download the pre-filled FaMO form and upload the signed PDFs." }' />
-<form asp-action="Create" method="post" asp-antiforgery="true" class="v-booking-layout" data-booking-create data-venue-url="@Url.Action("Index", "Venues")">
+<form asp-action="Create" method="post" asp-antiforgery="true" class="v-booking-layout" data-booking-create data-venue-url="@Url.Action("Index", "Venues")" data-conflict-url="@Url.Action("CheckConflict", "Bookings")">
     <div class="v-stack">
         <div asp-validation-summary="All" role="alert"></div>
         <partial name="_BookingFields" model="Model" />
         <div class="v-actions"><button class="v-button v-button--primary" type="submit">Submit booking request</button><a class="v-button v-button--secondary" asp-action="Index">Cancel</a></div>
     </div>
     <aside class="card-app v-card v-card--static v-estimate"><header class="v-card__header"><h2 class="v-card__title">Estimated rental fee</h2></header><div class="v-card__body"><p data-estimate>Choose a venue and schedule to see the estimate.</p><p>FAMO confirms the final fee and any energy charges during review.</p><p>Your request will be pending FAMO review.</p></div></aside>
+    @* SMART RECOMMENDATIONS: filled by booking-create.js from GET /Bookings/CheckConflict *@
+    <aside class="card-app v-card v-card--static" data-recommendations hidden aria-live="polite">
+        <header class="v-card__header"><h2 class="v-card__title">Availability check</h2></header>
+        <div class="v-card__body v-stack">
+            <p data-conflict-message></p>
+            <div data-free-slots hidden><h3>Free times at this venue that day</h3><div class="v-actions" data-free-slot-list></div></div>
+            <div data-alt-venues hidden><h3>Other venues free at this time</h3><div class="v-stack" data-alt-venue-list></div></div>
+            <p data-no-alternatives hidden>No free alternatives found. Try another date.</p>
+        </div>
+    </aside>
 </form>
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

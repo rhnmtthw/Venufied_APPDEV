@@ -1,0 +1,44 @@
+@model Booking
+@* Split-screen PDF viewer for FAMO review. Put it in a two-column grid next to the review forms.
+   Tabs switch between the uploaded PDFs and the generated FaMO form (shown inline, not downloaded). *@
+@{
+    var documents = new List<(string Label, string Url)>();
+    if (!string.IsNullOrWhiteSpace(Model.EndorsementPdfPath))
+    {
+        documents.Add(("Signed FaMO form", Url.Content("~" + Model.EndorsementPdfPath)));
+    }
+    if (!string.IsNullOrWhiteSpace(Model.ApprovedEventRequestPdfPath))
+    {
+        documents.Add(("Approved event request", Url.Content("~" + Model.ApprovedEventRequestPdfPath)));
+    }
+    documents.Add(("Generated FaMO form", Url.Action("DownloadFamoForm", "Bookings", new { id = Model.Id, inline = true })!));
+}
+<section class="card-app v-card v-card--static" data-pdf-viewer style="position:sticky;top:1rem;">
+    <header class="v-card__header"><h2 class="v-card__title">Documents</h2></header>
+    <div class="v-card__body v-stack">
+        <div class="v-actions" role="tablist" aria-label="Documents">
+            @for (int i = 0; i < documents.Count; i++)
+            {
+                <button type="button" role="tab" class="v-button @(i == 0 ? "v-button--primary" : "v-button--secondary")" aria-selected="@(i == 0 ? "true" : "false")" data-pdf-src="@documents[i].Url">@documents[i].Label</button>
+            }
+        </div>
+        <iframe title="Selected document" src="@documents[0].Url" style="width:100%;height:80vh;border:1px solid #ccc;border-radius:8px;" data-pdf-frame></iframe>
+        <p><a href="@documents[0].Url" target="_blank" rel="noopener noreferrer" data-pdf-open>Open in a new tab</a></p>
+    </div>
+</section>
+<script>
+    (() => {
+        const viewer = document.currentScript.previousElementSibling;
+        const frame = viewer.querySelector("[data-pdf-frame]"), open = viewer.querySelector("[data-pdf-open]");
+        viewer.querySelectorAll("[data-pdf-src]").forEach(tab => tab.addEventListener("click", () => {
+            viewer.querySelectorAll("[data-pdf-src]").forEach(t => {
+                const active = t === tab;
+                t.setAttribute("aria-selected", active ? "true" : "false");
+                t.classList.toggle("v-button--primary", active);
+                t.classList.toggle("v-button--secondary", !active);
+            });
+            frame.src = tab.dataset.pdfSrc;
+            open.href = tab.dataset.pdfSrc;
+        }));
+    })();
+</script>

@@ -125,6 +125,9 @@
     @* FAMO REVIEW: each form appears only at its own stage *@
     @if (hasFamoAction)
     {
+        @* Split screen: documents on the left, review forms on the right *@
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start;">
+        <partial name="_FamoPdfViewer" model="Model" />
         <section class="card-app v-card v-card--static">
             <header class="v-card__header"><h2 class="v-card__title">FAMO review</h2></header>
             <div class="v-card__body v-stack">
@@ -220,6 +223,7 @@
                 }
             </div>
         </section>
+        </div>
     }
 
     <div class="v-actions">

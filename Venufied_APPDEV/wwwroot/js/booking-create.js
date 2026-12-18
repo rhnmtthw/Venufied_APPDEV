@@ -26,4 +26,63 @@
    doc.querySelectorAll("[data-booking-rate]").forEach(card => rates.set(card.dataset.calendarVenueId, { day:Number(card.dataset.day), dayExtension:Number(card.dataset.dayExtension), night:card.dataset.night === "" ? null : Number(card.dataset.night), nightExtension:card.dataset.nightExtension === "" ? null : Number(card.dataset.nightExtension) }));
    update();
  }).catch(() => { estimate.textContent = "Estimate unavailable. FAMO will assess the fee."; });
+ // SMART RECOMMENDATIONS (Create page only): asks the server whether the slot is taken and what else is free
+ const conflictUrl = form.dataset.conflictUrl, box = form.querySelector("[data-recommendations]"), attendees = form.querySelector("#ExpectedAttendees");
+ if (conflictUrl && box) {
+   const message = box.querySelector("[data-conflict-message]"), slotsWrap = box.querySelector("[data-free-slots]"), slotList = box.querySelector("[data-free-slot-list]"),
+     venuesWrap = box.querySelector("[data-alt-venues]"), venueList = box.querySelector("[data-alt-venue-list]"), none = box.querySelector("[data-no-alternatives]");
+   const peso = n => "₱" + Number(n).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+   const pad = n => String(n).padStart(2, "0");
+   const toLocalInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+   const fire = el => el.dispatchEvent(new Event("change", { bubbles: true }));
+   let timer, lastRequest = 0;
+   function check() {
+     clearTimeout(timer);
+     timer = setTimeout(async () => {
+       if (!venue.value || !start.value || !end.value || new Date(end.value) <= new Date(start.value)) { box.hidden = true; return; }
+       const query = new URLSearchParams({ venueId: venue.value, start: start.value, end: end.value, expectedAttendees: attendees?.value || "1" });
+       const requestId = ++lastRequest;
+       try {
+         const response = await fetch(`${conflictUrl}?${query}`, { headers: { "Accept": "application/json" } });
+         if (!response.ok) throw new Error();
+         const data = await response.json();
+         if (requestId !== lastRequest) return; // a newer check already started
+         render(data);
+       } catch { box.hidden = false; message.textContent = "Could not check availability right now. FAMO will still review your request."; slotsWrap.hidden = venuesWrap.hidden = none.hidden = true; }
+     }, 400);
+   }
+   function render(data) {
+     box.hidden = false;
+     slotList.replaceChildren(); venueList.replaceChildren();
+     if (!data.hasAnyConflict) { message.textContent = "This venue looks free at that time."; slotsWrap.hidden = venuesWrap.hidden = none.hidden = true; return; }
+     message.textContent = data.conflictMessage || "This time has a conflict.";
+     const durationMs = new Date(end.value) - new Date(start.value);
+     (data.sameVenueFreeSlots || []).forEach(slot => {
+       const button = document.createElement("button");
+       button.type = "button"; button.className = "v-button v-button--secondary"; button.textContent = slot.displayRange;
+       button.addEventListener("click", () => {
+         // Keep the requested length, but never past the end of the free slot
+         const from = new Date(slot.start), slotEnd = new Date(slot.end);
+         const to = new Date(Math.min(from.getTime() + durationMs, slotEnd.getTime()));
+         start.value = toLocalInput(from); end.value = toLocalInput(to);
+         fire(start); fire(end);
+       });
+       slotList.append(button);
+     });
+     (data.alternativeVenues || []).slice(0, 5).forEach(alt => {
+       const row = document.createElement("div"); row.className = "v-actions";
+       const text = document.createElement("span");
+       text.textContent = `${alt.venueName} · ${alt.location} · fits ${alt.capacity} · est. ${peso(alt.estimatedFee)}`;
+       const button = document.createElement("button");
+       button.type = "button"; button.className = "v-button v-button--ghost"; button.textContent = "Use this venue";
+       button.addEventListener("click", () => { venue.value = String(alt.venueId); fire(venue); });
+       row.append(text, button); venueList.append(row);
+     });
+     slotsWrap.hidden = slotList.children.length === 0;
+     venuesWrap.hidden = venueList.children.length === 0;
+     none.hidden = !(slotsWrap.hidden && venuesWrap.hidden);
+   }
+   [venue, start, end, attendees].forEach(input => input?.addEventListener("change", check));
+   check();
+ }
 })();
