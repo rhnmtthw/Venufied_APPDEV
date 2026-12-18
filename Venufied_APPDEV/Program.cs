@@ -20,6 +20,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IFamoPdfService, FamoPdfService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
