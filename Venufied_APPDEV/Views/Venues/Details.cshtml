@@ -77,10 +77,13 @@
                 {
                     var photoAlt = $"{Model.Name}, photo {i + 1}";
                     <figure>
-                        <img src="@venuePhotos[i]" asp-append-version="true" alt="@photoAlt" loading="lazy" decoding="async" />
+                        <button class="venue-details__photo-open" type="button" data-photo-viewer-trigger aria-label="View @photoAlt full screen">
+                            <img src="@venuePhotos[i]" asp-append-version="true" alt="@photoAlt" loading="lazy" decoding="async" />
+                        </button>
                     </figure>
                 }
             </div>
+            <partial name="_VenuePhotoViewer" />
         }
         <aside class="card-app v-card v-card--static venue-details__booking" aria-labelledby="venue-booking-title">
         <div class="v-card__body">

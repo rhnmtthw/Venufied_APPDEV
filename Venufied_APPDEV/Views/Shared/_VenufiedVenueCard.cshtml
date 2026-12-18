@@ -8,7 +8,9 @@
     <div class="v-venue-card__media" data-kind="@Model.Category">
         @if (venuePhotos.Count > 0)
         {
-            <img src="@venuePhotos[0]" asp-append-version="true" alt="" loading="lazy" decoding="async" />
+            <button class="v-venue-card__photo-button" type="button" data-photo-viewer-trigger aria-label="View @Model.Name photo full screen">
+                <img src="@venuePhotos[0]" asp-append-version="true" alt="" loading="lazy" decoding="async" />
+            </button>
         }
         else
         {

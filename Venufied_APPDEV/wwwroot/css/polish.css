@@ -539,11 +539,21 @@ h2, h3 { font-weight: 600; letter-spacing: -.01em; }
 .v-venue-card__media { position: relative; overflow: hidden; }
 .v-venue-card__media > span:not(.v-venue-card__360-badge) { display: grid; width: 100%; height: 100%; place-items: center; }
 .v-venue-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.v-venue-card__photo-button { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.v-venue-card__photo-button:focus-visible, .venue-details__photo-open:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
 .v-venue-card__360-badge { position: absolute; inset-inline-start: .65rem; inset-block-end: .6rem; z-index: 1; display: inline-flex; align-items: center; padding: .28rem .55rem; border: 1px solid rgba(255,255,255,.42); border-radius: 999px; background: rgba(74,0,0,.72); color: white; font-size: .72rem; font-weight: 600; line-height: 1.2; backdrop-filter: blur(5px); }
 .venue-details__booking-stack { gap: .75rem; }
 .venue-details__photo-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
 .venue-details__photo-gallery figure { min-width: 0; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--v-radius-small); background: #eee5e2; }
 .venue-details__photo-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 16 / 10; border-radius: var(--v-radius-card); }
+.venue-details__photo-open { display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; background: transparent; cursor: zoom-in; }
 .venue-details__photo-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.venue-photo-viewer { position: fixed; inset: 0; display: none; place-items: center; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 4.5rem 1rem 1rem; overflow: hidden; border: 0; background: rgba(18,12,12,.97); color: white; }
+.venue-photo-viewer[open] { display: grid; }
+.venue-photo-viewer::backdrop { background: rgba(12,8,8,.88); }
+.venue-photo-viewer__image { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.venue-photo-viewer__close-form { position: absolute; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); margin: 0; }
+.venue-photo-viewer__close { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid rgba(255,255,255,.42); border-radius: 50%; background: rgba(255,255,255,.14); color: white; font: inherit; font-size: 1.8rem; line-height: 1; cursor: pointer; }
+.venue-photo-viewer__close:focus-visible { outline: 3px solid white; outline-offset: 3px; }
 .venue-details__rates-note > span:first-child,
 .venue-details__callout > span:first-child { transform: translateY(.15em); }

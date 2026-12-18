@@ -37,4 +37,32 @@
       }
     });
   }
+
+  const photoViewer = document.querySelector("[data-venue-photo-viewer]");
+  if (photoViewer instanceof HTMLDialogElement && photoViewer.showModal) {
+    const viewerImage = photoViewer.querySelector(".venue-photo-viewer__image");
+    let lastPhotoTrigger;
+
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const trigger = event.target.closest("[data-photo-viewer-trigger]");
+      const thumbnail = trigger?.querySelector("img");
+      if (!trigger || !thumbnail || !(viewerImage instanceof HTMLImageElement)) return;
+
+      lastPhotoTrigger = trigger;
+      viewerImage.src = thumbnail.currentSrc || thumbnail.src;
+      viewerImage.alt = thumbnail.alt || trigger.getAttribute("aria-label") || "Venue photo";
+      photoViewer.showModal();
+    });
+
+    photoViewer.addEventListener("click", (event) => {
+      if (event.target === photoViewer) photoViewer.close();
+    });
+
+    photoViewer.addEventListener("close", () => {
+      viewerImage?.removeAttribute("src");
+      if (lastPhotoTrigger instanceof HTMLElement && lastPhotoTrigger.isConnected) lastPhotoTrigger.focus();
+      lastPhotoTrigger = undefined;
+    });
+  }
 })();
